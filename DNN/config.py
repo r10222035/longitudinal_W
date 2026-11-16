@@ -128,6 +128,26 @@ TASK_DEFINITIONS = {
             "WWjj_EW_TT_WW_cmf": 0,
         },
     },
+    "MultiHead_EW_and_Pol_3Class": {
+        "name": "MultiHead: EW vs BG & 3-Class Pol (LL=0, LT=1, TT=2)",
+        "type": "multihead_ternary",
+        "signal_processes": [
+            "WWjj_EW",
+            "WWjj_EW_LL_WW_cmf",
+            "WWjj_EW_LT_WW_cmf",
+            "WWjj_EW_TT_WW_cmf",
+        ],
+        "background_processes": [
+            "WWjj_QCD",
+            "WZjj_EW",
+            "WZjj_QCD",
+        ],
+        "polarization_processes": {
+            "WWjj_EW_LL_WW_cmf": 0,  # 0: LL
+            "WWjj_EW_LT_WW_cmf": 1,  # 1: LT
+            "WWjj_EW_TT_WW_cmf": 2,  # 2: TT
+        },
+    },
 }
 
 
@@ -162,7 +182,7 @@ def get_process_label_and_weight(
     task_def = TASK_DEFINITIONS[task]
     weight = PROCESS_WEIGHTS[process_name]
     
-    if task_def.get("type") == "multihead_binary":
+    if task_def.get("type") in ("multihead_binary", "multihead_ternary"):
         # EW label
         if orig_name in task_def["signal_processes"] or process_name in task_def["signal_processes"]:
             label_ew = 1

@@ -338,9 +338,17 @@ def main():
     )
 
     parser.add_argument(
+        "--fold",
+        type=int,
+        default=None,
+        choices=list(range(5)),
+        help="Fold index (0-4) to train a single fold, or omit to train all 5 folds",
+    )
+
+    parser.add_argument(
         "--weight_strategy",
         type=str,
-        default="process",
+        default=None,
         choices=sorted(WEIGHT_STRATEGIES),
         help="Sample-weight strategy to use",
     )
@@ -368,7 +376,18 @@ def main():
         print("Using CPU")
     
     # Run training
-    run_cross_validation(config, device)
+    if args.fold is not None:
+        np.random.seed(config.seed)
+        torch.manual_seed(config.seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(config.seed)
+        Path(config.output_dir).mkdir(parents=True, exist_ok=True)
+        res = train_single_fold(args.fold, config, device)
+        fold_res_path = Path(config.output_dir) / f"fold_{args.fold}" / "results.json"
+        save_metrics_json(res, str(fold_res_path))
+        print(f"Fold {args.fold} results saved to {fold_res_path}")
+    else:
+        run_cross_validation(config, device)
 
 
 if __name__ == "__main__":

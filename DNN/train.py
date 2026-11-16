@@ -133,8 +133,9 @@ class Trainer:
         test_loader: DataLoader,
         device: torch.device = torch.device("cpu"),
         learning_rate: float = 0.001,
+        weight_decay: float = 0.01,
         max_epochs: int = 200,
-        early_stopping_patience: int = 20,
+        early_stopping_patience: int = 10,
         checkpoint_dir: str = "./checkpoints",
     ):
         """
@@ -144,7 +145,8 @@ class Trainer:
             val_loader: Validation DataLoader
             test_loader: Test DataLoader
             device: Torch device
-            learning_rate: Adam learning rate
+            learning_rate: AdamW learning rate
+            weight_decay: AdamW weight decay
             max_epochs: Maximum number of epochs
             early_stopping_patience: Early stopping patience (epochs)
             checkpoint_dir: Directory to save checkpoints
@@ -158,7 +160,9 @@ class Trainer:
         self.early_stopping_patience = early_stopping_patience
         
         # Optimizer
-        self.optimizer = Adam(self.model.parameters(), lr=learning_rate)
+        self.optimizer = torch.optim.AdamW(
+            self.model.parameters(), lr=learning_rate, weight_decay=weight_decay
+        )
         
         # Checkpoint directory
         Path(checkpoint_dir).mkdir(parents=True, exist_ok=True)
@@ -174,6 +178,7 @@ class Trainer:
             "test_roc_auc": None,
         }
         
+        self.best_val_loss = float("inf")
         self.best_val_auc = -1.0
         self.epochs_without_improvement = 0
     

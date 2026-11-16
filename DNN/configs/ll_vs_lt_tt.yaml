@@ -10,10 +10,11 @@ init_var_scale: 2.952
 init_bias_std: 0.2
 learning_rate: 0.001
 adam_eps: 1.0e-08
-weight_strategy: process
+weight_strategy: hybrid
+balance_signal_background_weights: true
 max_epochs: 200
-early_stopping_patience: 10
+early_stopping_patience: 20
 early_stopping_threshold: 0
 parquet_dir: Sample/Parquet/batch_sr_parquet_mg_sample
-output_dir: ./DNN/results/pol_ll_vs_lt_tt
+output_dir: ./DNN/results/production_5fold/pol_ll_vs_lt_tt
 seed: 42
