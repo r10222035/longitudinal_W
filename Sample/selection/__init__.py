@@ -30,16 +30,27 @@ def _ensure_root_initialized():
 
 
 # ===== Public API imports =====
-from .core.cuts import (
-    CUT_STAGE,
-    pass_SR_cuts,
-    pass_low_mjj_cr_cuts,
-    pass_WZ_CR_cuts,
-)
-from .core.parallel import selection_cut_parallel, selection_cut_with_region
-from .yields.mg5 import compute_expected_events_mg_by_region
-from .yields.reporting import print_expected_event_counts_table
-from .yields.sherpa import compute_expected_events_sherpa_by_region
+try:
+    from .core.cuts import (
+        CUT_STAGE,
+        pass_SR_cuts,
+        pass_low_mjj_cr_cuts,
+        pass_WZ_CR_cuts,
+    )
+    from .core.parallel import selection_cut_parallel, selection_cut_with_region
+    from .yields.mg5 import compute_expected_events_mg_by_region
+    from .yields.reporting import print_expected_event_counts_table
+    from .yields.sherpa import compute_expected_events_sherpa_by_region
+except ImportError:
+    CUT_STAGE = {}
+    pass_SR_cuts = None
+    pass_low_mjj_cr_cuts = None
+    pass_WZ_CR_cuts = None
+    selection_cut_parallel = None
+    selection_cut_with_region = None
+    compute_expected_events_mg_by_region = None
+    print_expected_event_counts_table = None
+    compute_expected_events_sherpa_by_region = None
 
 __all__ = [
     "CUT_STAGE",

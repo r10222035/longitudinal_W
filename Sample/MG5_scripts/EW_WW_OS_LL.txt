@@ -1,0 +1,32 @@
+generate p p > w+{0} w-{0} j j QCD=0, w+ > e+ ve, w- > mu- vm~
+add process p p > w+{0} w-{0} j j QCD=0, w+ > mu+ vm, w- > e- ve~
+output MG5/WW_OS_EW_LL
+launch MG5/WW_OS_EW_LL
+
+shower=Pythia8
+detector=Delphes
+analysis=OFF
+madspin=OFF
+done
+
+Cards/delphes_card.dat
+
+set run_card nevents 10000
+set run_card ebeam1 6500.0
+set run_card ebeam2 6500.0
+
+set run_card pdlabel lhapdf
+set run_card lhaid 260000
+
+# ----- 噴流與輕子相空間切割 -----
+set run_card ptj 15.0
+set run_card etaj 5.0
+set run_card ptl 20.0
+set run_card etal 2.7
+set run_card misset 10.0
+
+set run_card use_syst False
+set run_card cut_decays True
+set run_card me_frame 3, 4, 5, 6
+
+done

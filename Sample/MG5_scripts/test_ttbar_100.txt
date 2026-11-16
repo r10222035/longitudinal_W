@@ -1,0 +1,31 @@
+generate p p > t t~, (t > w+ b, w+ > e+ ve), (t~ > w- b~, w- > mu- vm~)
+add process p p > t t~, (t > w+ b, w+ > mu+ vm), (t~ > w- b~, w- > e- ve~)
+output MG5/test_ttbar_100
+launch MG5/test_ttbar_100
+
+shower=Pythia8
+detector=Delphes
+analysis=OFF
+madspin=OFF
+done
+
+Cards/delphes_card.dat
+
+set run_card nevents 100
+set run_card ebeam1 6500.0
+set run_card ebeam2 6500.0
+
+set run_card pdlabel lhapdf
+set run_card lhaid 260000
+
+set run_card ptj 15.0
+set run_card etaj 5.0
+set run_card ptl 20.0
+set run_card etal 2.7
+set run_card mmnl 60.0
+set run_card misset 10.0
+
+set run_card use_syst False
+set run_card cut_decays True
+
+done

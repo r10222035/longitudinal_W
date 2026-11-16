@@ -1,0 +1,18 @@
+generate p p > e+ ve
+output MG5/test_smoke_10
+launch MG5/test_smoke_10
+
+shower=Pythia8
+detector=Delphes
+analysis=OFF
+madspin=OFF
+done
+
+Cards/delphes_card.dat
+
+set run_card nevents 10
+set run_card ebeam1 6500.0
+set run_card ebeam2 6500.0
+set run_card use_syst False
+
+done

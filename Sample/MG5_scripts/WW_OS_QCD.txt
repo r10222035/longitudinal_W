@@ -1,0 +1,36 @@
+generate p p > w+ w- j j QCD<=2 QED<=2, w+ > e+ ve, w- > mu- vm~
+add process p p > w+ w- j j QCD<=2 QED<=2, w+ > mu+ vm, w- > e- ve~
+output MG5/WW_OS_QCD
+launch MG5/WW_OS_QCD
+
+shower=Pythia8
+detector=Delphes
+analysis=OFF
+madspin=OFF
+done
+
+Cards/delphes_card.dat
+
+set run_card nevents 10000
+set run_card ebeam1 6500.0
+set run_card ebeam2 6500.0
+
+set run_card pdlabel lhapdf
+set run_card lhaid 260000
+
+# ----- 噴流基本相空間 (保留 QCD 噴流連續譜) -----
+set run_card ptj 15.0
+set run_card etaj 5.0
+set run_card mmjj 10.0
+
+# ----- 輕子相空間切割 -----
+set run_card ptl 20.0
+set run_card etal 2.7
+
+# ----- 缺失橫能切割 -----
+set run_card misset 10.0
+
+set run_card use_syst False
+set run_card cut_decays True
+
+done

@@ -533,8 +533,8 @@ module Efficiency MuonEfficiency {
   # efficiency formula for muons
   set EfficiencyFormula {                                     (pt <= 10.0)                * (0.00) +
                                            (abs(eta) <= 1.5) * (pt > 10.0)                * (0.95) +
-                         (abs(eta) > 1.5 && abs(eta) <= 2.4) * (pt > 10.0)                * (0.95) +
-                         (abs(eta) > 2.4)                                                 * (0.00)}
+                         (abs(eta) > 1.5 && abs(eta) <= 2.5) * (pt > 10.0)                * (0.95) +
+                         (abs(eta) > 2.5)                                                 * (0.00)}
 }
 
 ################
@@ -641,7 +641,7 @@ module FastJetFinder FastJetFinder {
   set JetAlgorithm 6
   set ParameterR 0.4
 
-  set JetPTMin 25.0
+  set JetPTMin 20.0
 }
 
 ##################
@@ -731,8 +731,8 @@ module BTagging BTagging {
   # efficiency formula for c-jets (misidentification rate)
   add EfficiencyFormula {4} {0.25*tanh(0.018*pt)*(1/(1+ 0.0013*pt))}
 
-  # efficiency formula for b-jets
-  add EfficiencyFormula {5} {0.85*tanh(0.0025*pt)*(25.0/(1+0.063*pt))}
+  # efficiency formula for b-jets (ATLAS DL1r 85% WP, arXiv:2403.04869)
+  add EfficiencyFormula {5} {(abs(eta) <= 2.5) * (pt > 20.0) * (0.85) + (abs(eta) > 2.5 || pt <= 20.0) * (0.00)}
 }
 
 #############
