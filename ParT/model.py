@@ -628,10 +628,11 @@ def create_model_from_config(config: Any, num_channels: int) -> nn.Module:
         if "dropout" in mp:
             base_params["ParAtteBlock"]["dropout"] = mp["dropout"]
 
-    is_multi_head = getattr(config, "is_multi_head", False) or getattr(config, "task", "") == "MultiHead_EW_and_LL_vs_LT_TT"
+    is_multi_head = getattr(config, "is_multi_head", False) or getattr(config, "task", "").startswith("MultiHead")
     if is_multi_head:
         score_dim_ew = getattr(config, "score_dim_ew", 1)
-        score_dim_pol = getattr(config, "score_dim_pol", 1)
+        default_pol_dim = 3 if getattr(config, "task", "") == "MultiHead_EW_and_Pol_3Class" else 1
+        score_dim_pol = getattr(config, "score_dim_pol", default_pol_dim)
         return MultiHeadParticleTransformer(
             parameters=base_params,
             score_dim_ew=score_dim_ew,

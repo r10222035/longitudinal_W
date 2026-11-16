@@ -6,7 +6,7 @@ Includes Trainer class, metrics calculation, and logging/checkpointing.
 import os
 import sys
 from pathlib import Path
-from typing import Tuple, Dict, Optional, List
+from typing import Tuple, Dict, Optional, List, Any
 import json
 import time
 
@@ -91,6 +91,7 @@ class Trainer:
             "test_roc_auc": None,
         }
         
+        self.best_val_loss = float("inf")
         self.best_val_auc = -1.0
         self.epochs_without_improvement = 0
 
@@ -284,7 +285,7 @@ class Trainer:
             Training history dictionary
         """
         print(f"Starting training for {self.max_epochs} epochs...")
-        print(f"Early stopping patience: {self.early_stopping_patience} epochs\n")
+        print(f"Early stopping patience: {self.early_stopping_patience} epochs (Criterion: Validation ROC-AUC)\n")
         
         t_start = time.time()
         
@@ -321,9 +322,10 @@ class Trainer:
                     f"Val Loss: {val_loss:.6f} AUC: {val_auc:.6f}"
                 )
             
-            # Early stopping check
+            # Early stopping check based on Validation ROC-AUC
             if val_auc > self.best_val_auc:
                 self.best_val_auc = val_auc
+                self.best_val_loss = val_loss
                 self.epochs_without_improvement = 0
                 
                 # Save best checkpoint
@@ -334,7 +336,7 @@ class Trainer:
                 if self.epochs_without_improvement >= self.early_stopping_patience:
                     print(
                         f"\nEarly stopping triggered at epoch {epoch+1}. "
-                        f"No improvement for {self.early_stopping_patience} epochs."
+                        f"No improvement in Validation ROC-AUC for {self.early_stopping_patience} epochs."
                     )
                     break
         
@@ -464,6 +466,10 @@ class MultiHeadTrainer:
         self.warmup_epochs = warmup_epochs
         self.loss_weight_pol = loss_weight_pol
 
+        self.score_dim_pol = getattr(self.model, "score_dim_pol", 1)
+        if hasattr(self.model, "final_layer_pol"):
+            self.score_dim_pol = self.model.final_layer_pol.out_features
+
         # Optimizer (Support AdamW or Adam)
         if optimizer_type.lower() == "adam":
             self.optimizer = torch.optim.Adam(self.model.parameters(), lr=learning_rate)
@@ -490,22 +496,29 @@ class MultiHeadTrainer:
             "train_loss_pol": [],
             "train_ew_auc": [],
             "train_pol_auc": [],
+            "train_pol_ll_auc": [],
+            "train_pol_lx_auc": [],
             "train_mean_auc": [],
             "val_loss": [],
             "val_loss_ew": [],
             "val_loss_pol": [],
             "val_ew_auc": [],
             "val_pol_auc": [],
+            "val_pol_ll_auc": [],
+            "val_pol_lx_auc": [],
             "val_mean_auc": [],
             "test_ew_auc": None,
             "test_pol_auc": None,
+            "test_pol_ll_auc": None,
+            "test_pol_lx_auc": None,
             "test_mean_auc": None,
         }
 
-        self.best_val_auc = -1.0  # Based on mean validation AUC
+        self.best_val_loss = float("inf")
+        self.best_val_auc = -1.0
         self.epochs_without_improvement = 0
 
-    def train_epoch(self) -> Tuple[float, float, float, float, float, float]:
+    def train_epoch(self) -> Tuple[float, float, float, float, float, float, float, float]:
         self.model.train()
 
         all_logits_ew = []
@@ -522,6 +535,7 @@ class MultiHeadTrainer:
         total_weight_pol = 0.0
 
         bce_loss = nn.BCEWithLogitsLoss(reduction='none')
+        ce_loss = nn.CrossEntropyLoss(reduction='none')
 
         for batch_features, batch_labels, batch_weights, batch_event_ids in self.train_loader:
             batch_features = batch_features.to(self.device)
@@ -533,7 +547,6 @@ class MultiHeadTrainer:
 
             logits_ew, logits_pol = self.model(batch_features)
             logits_ew_sq = logits_ew.squeeze(-1)
-            logits_pol_sq = logits_pol.squeeze(-1)
 
             # 1. EW vs BG Loss (all events)
             loss_ew_unreduced = bce_loss(logits_ew_sq, labels_ew.float())
@@ -549,34 +562,66 @@ class MultiHeadTrainer:
             mask_pol = (labels_pol >= 0)
             if mask_pol.any():
                 w_pol = batch_weights[mask_pol].float()
-                y_pol = labels_pol[mask_pol].float()
-                logits_pol_sub = logits_pol_sq[mask_pol]
+                y_pol = labels_pol[mask_pol]
 
-                # Intra-head weight rebalancing: sum_{i in LL} w_i^(pol) = sum_{j in TX} w_j^(pol)
-                mask_ll = (y_pol == 1.0)
-                mask_tx = (y_pol == 0.0)
-                w_ll_sum = w_pol[mask_ll].sum()
-                w_tx_sum = w_pol[mask_tx].sum()
+                if self.score_dim_pol == 3:
+                    logits_pol_sub = logits_pol[mask_pol]  # (M, 3)
+                    y_pol_long = y_pol.long()
 
-                if w_ll_sum > 0 and w_tx_sum > 0:
-                    target_sum = 0.5 * (w_ll_sum + w_tx_sum)
-                    scale_ll = target_sum / w_ll_sum
-                    scale_tx = target_sum / w_tx_sum
-                    w_pol_rebalanced = torch.where(mask_ll, w_pol * scale_ll, w_pol * scale_tx)
+                    # 3-class intra-head weight rebalancing
+                    w_sums = [w_pol[y_pol_long == c].sum() for c in range(3)]
+                    valid_sums = [s for s in w_sums if s > 0]
+                    if len(valid_sums) > 1:
+                        target_sum = sum(valid_sums) / float(len(valid_sums))
+                        scale0 = (target_sum / w_sums[0]) if w_sums[0] > 0 else 1.0
+                        scale1 = (target_sum / w_sums[1]) if w_sums[1] > 0 else 1.0
+                        scale2 = (target_sum / w_sums[2]) if w_sums[2] > 0 else 1.0
+                        w_pol_rebalanced = torch.where(y_pol_long == 0, w_pol * scale0,
+                                           torch.where(y_pol_long == 1, w_pol * scale1,
+                                           torch.where(y_pol_long == 2, w_pol * scale2, w_pol)))
+                    else:
+                        w_pol_rebalanced = w_pol
+
+                    w_sum_pol = w_pol_rebalanced.sum().clamp(min=1e-12)
+                    loss_pol_unreduced = ce_loss(logits_pol_sub, y_pol_long)
+                    weighted_loss_pol = (loss_pol_unreduced * w_pol_rebalanced).sum()
+                    loss_pol = weighted_loss_pol / w_sum_pol
+
+                    total_loss_pol += weighted_loss_pol.item()
+                    total_weight_pol += w_sum_pol.item()
+
+                    all_logits_pol.append(logits_pol_sub.detach().cpu().numpy())
+                    all_labels_pol.append(y_pol.cpu().numpy())
+                    all_weights_pol.append(w_pol.cpu().numpy())
                 else:
-                    w_pol_rebalanced = w_pol
+                    logits_pol_sq = logits_pol.squeeze(-1)
+                    logits_pol_sub = logits_pol_sq[mask_pol]
+                    y_pol_f = y_pol.float()
 
-                w_sum_pol = w_pol_rebalanced.sum().clamp(min=1e-12)
-                loss_pol_unreduced = bce_loss(logits_pol_sub, y_pol)
-                weighted_loss_pol = (loss_pol_unreduced * w_pol_rebalanced).sum()
-                loss_pol = weighted_loss_pol / w_sum_pol
+                    mask_ll = (y_pol_f == 1.0)
+                    mask_tx = (y_pol_f == 0.0)
+                    w_ll_sum = w_pol[mask_ll].sum()
+                    w_tx_sum = w_pol[mask_tx].sum()
 
-                total_loss_pol += weighted_loss_pol.item()
-                total_weight_pol += w_sum_pol.item()
+                    if w_ll_sum > 0 and w_tx_sum > 0:
+                        target_sum = 0.5 * (w_ll_sum + w_tx_sum)
+                        scale_ll = target_sum / w_ll_sum
+                        scale_tx = target_sum / w_tx_sum
+                        w_pol_rebalanced = torch.where(mask_ll, w_pol * scale_ll, w_pol * scale_tx)
+                    else:
+                        w_pol_rebalanced = w_pol
 
-                all_logits_pol.append(logits_pol_sub.detach().cpu().numpy())
-                all_labels_pol.append(labels_pol[mask_pol].cpu().numpy())
-                all_weights_pol.append(w_pol.cpu().numpy())
+                    w_sum_pol = w_pol_rebalanced.sum().clamp(min=1e-12)
+                    loss_pol_unreduced = bce_loss(logits_pol_sub, y_pol_f)
+                    weighted_loss_pol = (loss_pol_unreduced * w_pol_rebalanced).sum()
+                    loss_pol = weighted_loss_pol / w_sum_pol
+
+                    total_loss_pol += weighted_loss_pol.item()
+                    total_weight_pol += w_sum_pol.item()
+
+                    all_logits_pol.append(logits_pol_sub.detach().cpu().numpy())
+                    all_labels_pol.append(y_pol.cpu().numpy())
+                    all_weights_pol.append(w_pol.cpu().numpy())
             else:
                 loss_pol = torch.tensor(0.0, device=self.device)
 
@@ -604,16 +649,37 @@ class MultiHeadTrainer:
             all_logits_pol = np.concatenate(all_logits_pol)
             all_labels_pol = np.concatenate(all_labels_pol)
             all_weights_pol = np.concatenate(all_weights_pol)
-            all_weights_pol_balanced = balance_signal_background_weights(all_labels_pol, all_weights_pol)
-            pol_auc = compute_roc_auc(all_logits_pol, all_labels_pol, all_weights_pol_balanced)
+
+            if self.score_dim_pol == 3:
+                exp_logits = np.exp(all_logits_pol - np.max(all_logits_pol, axis=-1, keepdims=True))
+                probs = exp_logits / np.sum(exp_logits, axis=-1, keepdims=True)
+                probs_ll = probs[:, 0]
+                probs_lx = probs[:, 0] + probs[:, 1]
+
+                label_ll = (all_labels_pol == 0).astype(int)
+                w_ll = balance_signal_background_weights(label_ll, all_weights_pol)
+                pol_ll_auc = compute_roc_auc(probs_ll, label_ll, w_ll)
+
+                label_lx = (all_labels_pol <= 1).astype(int)
+                w_lx = balance_signal_background_weights(label_lx, all_weights_pol)
+                pol_lx_auc = compute_roc_auc(probs_lx, label_lx, w_lx)
+
+                pol_auc = (pol_ll_auc + pol_lx_auc) / 2.0
+            else:
+                all_weights_pol_balanced = balance_signal_background_weights(all_labels_pol, all_weights_pol)
+                pol_auc = compute_roc_auc(all_logits_pol, all_labels_pol, all_weights_pol_balanced)
+                pol_ll_auc = pol_auc
+                pol_lx_auc = 0.5
         else:
             pol_auc = 0.5
+            pol_ll_auc = 0.5
+            pol_lx_auc = 0.5
 
         mean_auc = (ew_auc + pol_auc) / 2.0
-        return avg_total_loss, avg_loss_ew, avg_loss_pol, ew_auc, pol_auc, mean_auc
+        return avg_total_loss, avg_loss_ew, avg_loss_pol, ew_auc, pol_auc, mean_auc, pol_ll_auc, pol_lx_auc
 
     @torch.no_grad()
-    def validate(self) -> Tuple[float, float, float, float, float, float]:
+    def validate(self) -> Tuple[float, float, float, float, float, float, float, float]:
         self.model.eval()
 
         all_logits_ew = []
@@ -630,6 +696,7 @@ class MultiHeadTrainer:
         total_weight_pol = 0.0
 
         bce_loss = nn.BCEWithLogitsLoss(reduction='none')
+        ce_loss = nn.CrossEntropyLoss(reduction='none')
 
         for batch_features, batch_labels, batch_weights, batch_event_ids in self.val_loader:
             batch_features = batch_features.to(self.device)
@@ -641,7 +708,6 @@ class MultiHeadTrainer:
 
             logits_ew, logits_pol = self.model(batch_features)
             logits_ew_sq = logits_ew.squeeze(-1)
-            logits_pol_sq = logits_pol.squeeze(-1)
 
             loss_ew_unreduced = bce_loss(logits_ew_sq, labels_ew.float())
             w_ew = batch_weights.float()
@@ -654,33 +720,63 @@ class MultiHeadTrainer:
             mask_pol = (labels_pol >= 0)
             if mask_pol.any():
                 w_pol = batch_weights[mask_pol].float()
-                y_pol = labels_pol[mask_pol].float()
-                logits_pol_sub = logits_pol_sq[mask_pol]
+                y_pol = labels_pol[mask_pol]
 
-                # Intra-head weight rebalancing: sum_{i in LL} w_i^(pol) = sum_{j in TX} w_j^(pol)
-                mask_ll = (y_pol == 1.0)
-                mask_tx = (y_pol == 0.0)
-                w_ll_sum = w_pol[mask_ll].sum()
-                w_tx_sum = w_pol[mask_tx].sum()
+                if self.score_dim_pol == 3:
+                    logits_pol_sub = logits_pol[mask_pol]
+                    y_pol_long = y_pol.long()
 
-                if w_ll_sum > 0 and w_tx_sum > 0:
-                    target_sum = 0.5 * (w_ll_sum + w_tx_sum)
-                    scale_ll = target_sum / w_ll_sum
-                    scale_tx = target_sum / w_tx_sum
-                    w_pol_rebalanced = torch.where(mask_ll, w_pol * scale_ll, w_pol * scale_tx)
+                    w_sums = [w_pol[y_pol_long == c].sum() for c in range(3)]
+                    valid_sums = [s for s in w_sums if s > 0]
+                    if len(valid_sums) > 1:
+                        target_sum = sum(valid_sums) / float(len(valid_sums))
+                        scale0 = (target_sum / w_sums[0]) if w_sums[0] > 0 else 1.0
+                        scale1 = (target_sum / w_sums[1]) if w_sums[1] > 0 else 1.0
+                        scale2 = (target_sum / w_sums[2]) if w_sums[2] > 0 else 1.0
+                        w_pol_rebalanced = torch.where(y_pol_long == 0, w_pol * scale0,
+                                           torch.where(y_pol_long == 1, w_pol * scale1,
+                                           torch.where(y_pol_long == 2, w_pol * scale2, w_pol)))
+                    else:
+                        w_pol_rebalanced = w_pol
+
+                    w_sum_pol = w_pol_rebalanced.sum().clamp(min=1e-12)
+                    loss_pol_unreduced = ce_loss(logits_pol_sub, y_pol_long)
+                    weighted_loss_pol = (loss_pol_unreduced * w_pol_rebalanced).sum()
+
+                    total_loss_pol += weighted_loss_pol.item()
+                    total_weight_pol += w_sum_pol.item()
+
+                    all_logits_pol.append(logits_pol_sub.cpu().numpy())
+                    all_labels_pol.append(y_pol.cpu().numpy())
+                    all_weights_pol.append(w_pol.cpu().numpy())
                 else:
-                    w_pol_rebalanced = w_pol
+                    logits_pol_sq = logits_pol.squeeze(-1)
+                    logits_pol_sub = logits_pol_sq[mask_pol]
+                    y_pol_f = y_pol.float()
 
-                w_sum_pol = w_pol_rebalanced.sum().clamp(min=1e-12)
-                loss_pol_unreduced = bce_loss(logits_pol_sub, y_pol)
-                weighted_loss_pol = (loss_pol_unreduced * w_pol_rebalanced).sum()
+                    mask_ll = (y_pol_f == 1.0)
+                    mask_tx = (y_pol_f == 0.0)
+                    w_ll_sum = w_pol[mask_ll].sum()
+                    w_tx_sum = w_pol[mask_tx].sum()
 
-                total_loss_pol += weighted_loss_pol.item()
-                total_weight_pol += w_sum_pol.item()
+                    if w_ll_sum > 0 and w_tx_sum > 0:
+                        target_sum = 0.5 * (w_ll_sum + w_tx_sum)
+                        scale_ll = target_sum / w_ll_sum
+                        scale_tx = target_sum / w_tx_sum
+                        w_pol_rebalanced = torch.where(mask_ll, w_pol * scale_ll, w_pol * scale_tx)
+                    else:
+                        w_pol_rebalanced = w_pol
 
-                all_logits_pol.append(logits_pol_sub.cpu().numpy())
-                all_labels_pol.append(labels_pol[mask_pol].cpu().numpy())
-                all_weights_pol.append(w_pol.cpu().numpy())
+                    w_sum_pol = w_pol_rebalanced.sum().clamp(min=1e-12)
+                    loss_pol_unreduced = bce_loss(logits_pol_sub, y_pol_f)
+                    weighted_loss_pol = (loss_pol_unreduced * w_pol_rebalanced).sum()
+
+                    total_loss_pol += weighted_loss_pol.item()
+                    total_weight_pol += w_sum_pol.item()
+
+                    all_logits_pol.append(logits_pol_sub.cpu().numpy())
+                    all_labels_pol.append(y_pol.cpu().numpy())
+                    all_weights_pol.append(w_pol.cpu().numpy())
 
             all_logits_ew.append(logits_ew_sq.cpu().numpy())
             all_labels_ew.append(labels_ew.cpu().numpy())
@@ -699,16 +795,37 @@ class MultiHeadTrainer:
             all_logits_pol = np.concatenate(all_logits_pol)
             all_labels_pol = np.concatenate(all_labels_pol)
             all_weights_pol = np.concatenate(all_weights_pol)
-            all_weights_pol_balanced = balance_signal_background_weights(all_labels_pol, all_weights_pol)
-            pol_auc = compute_roc_auc(all_logits_pol, all_labels_pol, all_weights_pol_balanced)
+
+            if self.score_dim_pol == 3:
+                exp_logits = np.exp(all_logits_pol - np.max(all_logits_pol, axis=-1, keepdims=True))
+                probs = exp_logits / np.sum(exp_logits, axis=-1, keepdims=True)
+                probs_ll = probs[:, 0]
+                probs_lx = probs[:, 0] + probs[:, 1]
+
+                label_ll = (all_labels_pol == 0).astype(int)
+                w_ll = balance_signal_background_weights(label_ll, all_weights_pol)
+                pol_ll_auc = compute_roc_auc(probs_ll, label_ll, w_ll)
+
+                label_lx = (all_labels_pol <= 1).astype(int)
+                w_lx = balance_signal_background_weights(label_lx, all_weights_pol)
+                pol_lx_auc = compute_roc_auc(probs_lx, label_lx, w_lx)
+
+                pol_auc = (pol_ll_auc + pol_lx_auc) / 2.0
+            else:
+                all_weights_pol_balanced = balance_signal_background_weights(all_labels_pol, all_weights_pol)
+                pol_auc = compute_roc_auc(all_logits_pol, all_labels_pol, all_weights_pol_balanced)
+                pol_ll_auc = pol_auc
+                pol_lx_auc = 0.5
         else:
             pol_auc = 0.5
+            pol_ll_auc = 0.5
+            pol_lx_auc = 0.5
 
         mean_auc = (ew_auc + pol_auc) / 2.0
-        return avg_total_loss, avg_loss_ew, avg_loss_pol, ew_auc, pol_auc, mean_auc
+        return avg_total_loss, avg_loss_ew, avg_loss_pol, ew_auc, pol_auc, mean_auc, pol_ll_auc, pol_lx_auc
 
     @torch.no_grad()
-    def evaluate(self, loader: DataLoader) -> Dict[str, float]:
+    def evaluate(self, loader: DataLoader) -> Dict[str, Any]:
         """Evaluate model on a given data split."""
         self.model.eval()
 
@@ -733,7 +850,10 @@ class MultiHeadTrainer:
 
             mask_pol = (labels_pol >= 0).numpy()
             if mask_pol.any():
-                all_logits_pol.append(logits_pol.squeeze(-1).cpu().numpy()[mask_pol])
+                if self.score_dim_pol == 3:
+                    all_logits_pol.append(logits_pol.cpu().numpy()[mask_pol])
+                else:
+                    all_logits_pol.append(logits_pol.squeeze(-1).cpu().numpy()[mask_pol])
                 all_labels_pol.append(labels_pol.numpy()[mask_pol])
                 all_weights_pol.append(batch_weights.numpy()[mask_pol])
 
@@ -742,18 +862,48 @@ class MultiHeadTrainer:
         all_weights_ew = np.concatenate(all_weights_ew)
         ew_metrics = compute_metrics(all_logits_ew, all_labels_ew, all_weights_ew)
 
+        pol_ll_auc = 0.5
+        pol_lx_auc = 0.5
         if len(all_logits_pol) > 0:
             all_logits_pol = np.concatenate(all_logits_pol)
             all_labels_pol = np.concatenate(all_labels_pol)
             all_weights_pol = np.concatenate(all_weights_pol)
-            all_weights_pol_balanced = balance_signal_background_weights(all_labels_pol, all_weights_pol)
-            pol_metrics = compute_metrics(all_logits_pol, all_labels_pol, all_weights_pol_balanced)
+
+            if self.score_dim_pol == 3:
+                exp_logits = np.exp(all_logits_pol - np.max(all_logits_pol, axis=-1, keepdims=True))
+                probs = exp_logits / np.sum(exp_logits, axis=-1, keepdims=True)
+                probs_ll = probs[:, 0]
+                probs_lx = probs[:, 0] + probs[:, 1]
+
+                label_ll = (all_labels_pol == 0).astype(int)
+                w_ll = balance_signal_background_weights(label_ll, all_weights_pol)
+                pol_ll_auc = compute_roc_auc(probs_ll, label_ll, w_ll)
+
+                label_lx = (all_labels_pol <= 1).astype(int)
+                w_lx = balance_signal_background_weights(label_lx, all_weights_pol)
+                pol_lx_auc = compute_roc_auc(probs_lx, label_lx, w_lx)
+
+                pol_auc = (pol_ll_auc + pol_lx_auc) / 2.0
+                pol_metrics = {
+                    "roc_auc": pol_auc,
+                    "pol_ll_auc": pol_ll_auc,
+                    "pol_lx_auc": pol_lx_auc,
+                }
+            else:
+                all_weights_pol_balanced = balance_signal_background_weights(all_labels_pol, all_weights_pol)
+                pol_metrics = compute_metrics(all_logits_pol, all_labels_pol, all_weights_pol_balanced)
+                pol_ll_auc = pol_metrics["roc_auc"]
+                pol_lx_auc = 0.5
+                pol_metrics["pol_ll_auc"] = pol_ll_auc
+                pol_metrics["pol_lx_auc"] = pol_lx_auc
         else:
-            pol_metrics = {"roc_auc": 0.5, "accuracy": 0.0}
+            pol_metrics = {"roc_auc": 0.5, "pol_ll_auc": 0.5, "pol_lx_auc": 0.5, "accuracy": 0.0}
 
         return {
             "ew_roc_auc": ew_metrics["roc_auc"],
             "pol_roc_auc": pol_metrics["roc_auc"],
+            "pol_ll_auc": pol_ll_auc,
+            "pol_lx_auc": pol_lx_auc,
             "mean_roc_auc": (ew_metrics["roc_auc"] + pol_metrics["roc_auc"]) / 2.0,
             "ew_metrics": ew_metrics,
             "pol_metrics": pol_metrics,
@@ -775,7 +925,10 @@ class MultiHeadTrainer:
             logits_ew, logits_pol = self.model(batch_features)
 
             all_logits_ew.append(logits_ew.squeeze(-1).cpu().numpy())
-            all_logits_pol.append(logits_pol.squeeze(-1).cpu().numpy())
+            if self.score_dim_pol == 3:
+                all_logits_pol.append(logits_pol.cpu().numpy())
+            else:
+                all_logits_pol.append(logits_pol.squeeze(-1).cpu().numpy())
             all_labels_ew.append(batch_labels[:, 0].numpy())
             all_labels_pol.append(batch_labels[:, 1].numpy())
             all_weights.append(batch_weights.numpy())
@@ -787,11 +940,21 @@ class MultiHeadTrainer:
         weights = np.concatenate(all_weights)
 
         probs_ew = 1.0 / (1.0 + np.exp(-logits_ew))
-        probs_pol = 1.0 / (1.0 + np.exp(-logits_pol))
+        if self.score_dim_pol == 3:
+            exp_logits = np.exp(logits_pol - np.max(logits_pol, axis=-1, keepdims=True))
+            probs_pol = exp_logits / np.sum(exp_logits, axis=-1, keepdims=True)
+            probs_ll = probs_pol[:, 0]
+            probs_lx = probs_pol[:, 0] + probs_pol[:, 1]
+        else:
+            probs_pol = 1.0 / (1.0 + np.exp(-logits_pol))
+            probs_ll = probs_pol
+            probs_lx = np.zeros_like(probs_pol)
 
         return {
             "probs_ew": probs_ew,
             "probs_pol": probs_pol,
+            "probs_ll": probs_ll,
+            "probs_lx": probs_lx,
             "labels_ew": labels_ew,
             "labels_pol": labels_pol,
             "weights": weights,
@@ -809,10 +972,10 @@ class MultiHeadTrainer:
         print(f"Loaded checkpoint from {checkpoint_path}")
 
     def train(self) -> Dict:
-        """Full training loop with early stopping based on average validation ROC-AUC."""
+        """Full training loop with early stopping based on Validation Mean AUC."""
         print(f"Starting Multi-Head ParT training for {self.max_epochs} epochs...")
-        print(f"Loss weight (Polarization): {self.loss_weight_pol}")
-        print(f"Early stopping patience: {self.early_stopping_patience} epochs (Criterion: Mean Val AUC)\n")
+        print(f"Loss weight (Polarization): {self.loss_weight_pol} | Polarization Score Dim: {self.score_dim_pol}")
+        print(f"Early stopping patience: {self.early_stopping_patience} epochs (Criterion: Validation Mean AUC)\n")
 
         t_start = time.time()
 
@@ -822,8 +985,8 @@ class MultiHeadTrainer:
                 for param_group in self.optimizer.param_groups:
                     param_group['lr'] = lr
 
-            train_loss, train_l_ew, train_l_pol, train_ew_auc, train_pol_auc, train_mean_auc = self.train_epoch()
-            val_loss, val_l_ew, val_l_pol, val_ew_auc, val_pol_auc, val_mean_auc = self.validate()
+            train_loss, train_l_ew, train_l_pol, train_ew_auc, train_pol_auc, train_mean_auc, tr_pol_ll_auc, tr_pol_lx_auc = self.train_epoch()
+            val_loss, val_l_ew, val_l_pol, val_ew_auc, val_pol_auc, val_mean_auc, val_pol_ll_auc, val_pol_lx_auc = self.validate()
 
             if epoch >= self.warmup_epochs:
                 self.scheduler.step()
@@ -833,6 +996,8 @@ class MultiHeadTrainer:
             self.history["train_loss_pol"].append(train_l_pol)
             self.history["train_ew_auc"].append(train_ew_auc)
             self.history["train_pol_auc"].append(train_pol_auc)
+            self.history["train_pol_ll_auc"].append(tr_pol_ll_auc)
+            self.history["train_pol_lx_auc"].append(tr_pol_lx_auc)
             self.history["train_mean_auc"].append(train_mean_auc)
 
             self.history["val_loss"].append(val_loss)
@@ -840,6 +1005,8 @@ class MultiHeadTrainer:
             self.history["val_loss_pol"].append(val_l_pol)
             self.history["val_ew_auc"].append(val_ew_auc)
             self.history["val_pol_auc"].append(val_pol_auc)
+            self.history["val_pol_ll_auc"].append(val_pol_ll_auc)
+            self.history["val_pol_lx_auc"].append(val_pol_lx_auc)
             self.history["val_mean_auc"].append(val_mean_auc)
 
             if epoch == 0 or (epoch + 1) % 10 == 0 or self.max_epochs <= 10:
@@ -847,13 +1014,14 @@ class MultiHeadTrainer:
                 print(
                     f"Epoch {epoch+1:3d} | LR: {current_lr:.2e} | "
                     f"TrLoss: {train_loss:.4f} (EW:{train_l_ew:.4f}, Pol:{train_l_pol:.4f}) | "
-                    f"TrAUC: EW:{train_ew_auc:.4f}, Pol:{train_pol_auc:.4f}, Mean:{train_mean_auc:.4f} | "
-                    f"ValAUC: EW:{val_ew_auc:.4f}, Pol:{val_pol_auc:.4f}, Mean:{val_mean_auc:.4f}"
+                    f"TrAUC: EW:{train_ew_auc:.4f}, Pol:{train_pol_auc:.4f} (LL:{tr_pol_ll_auc:.4f}, LX:{tr_pol_lx_auc:.4f}) | "
+                    f"ValLoss: {val_loss:.4f} | ValAUC: EW:{val_ew_auc:.4f}, Pol:{val_pol_auc:.4f}"
                 )
 
-            # Early stopping check based on mean validation AUC
+            # Early stopping check based on Validation Mean AUC
             if val_mean_auc > self.best_val_auc:
                 self.best_val_auc = val_mean_auc
+                self.best_val_loss = val_loss
                 self.epochs_without_improvement = 0
                 self.save_checkpoint(self.best_checkpoint_path, epoch=epoch)
             else:
@@ -861,7 +1029,7 @@ class MultiHeadTrainer:
                 if self.epochs_without_improvement >= self.early_stopping_patience:
                     print(
                         f"\nEarly stopping triggered at epoch {epoch+1}. "
-                        f"No improvement in Mean Val AUC for {self.early_stopping_patience} epochs."
+                        f"No improvement in Validation Mean AUC for {self.early_stopping_patience} epochs."
                     )
                     break
 
@@ -874,10 +1042,12 @@ class MultiHeadTrainer:
         test_eval = self.evaluate(self.test_loader)
         self.history["test_ew_auc"] = test_eval["ew_roc_auc"]
         self.history["test_pol_auc"] = test_eval["pol_roc_auc"]
+        self.history["test_pol_ll_auc"] = test_eval["pol_ll_auc"]
+        self.history["test_pol_lx_auc"] = test_eval["pol_lx_auc"]
         self.history["test_mean_auc"] = test_eval["mean_roc_auc"]
 
-        print(f"\nBest validation Mean ROC-AUC: {self.best_val_auc:.6f}")
-        print(f"Test Evaluation -> EW AUC: {test_eval['ew_roc_auc']:.6f} | Pol AUC: {test_eval['pol_roc_auc']:.6f} | Mean AUC: {test_eval['mean_roc_auc']:.6f}")
+        print(f"\nBest validation Mean AUC: {self.best_val_auc:.6f} (Loss: {self.best_val_loss:.6f})")
+        print(f"Test Evaluation -> EW AUC: {test_eval['ew_roc_auc']:.6f} | Pol LL AUC: {test_eval['pol_ll_auc']:.6f} | Pol LX AUC: {test_eval['pol_lx_auc']:.6f} | Mean AUC: {test_eval['mean_roc_auc']:.6f}")
 
         return self.history
 

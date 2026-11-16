@@ -157,7 +157,7 @@ def train_single_fold(
     print(f"  - FFN Dimension: {model.model_params['ParAtteBlock'].get('fc_dim')}")
     print(f"  - Embed Dims: {model.model_params['ParEmbed'].get('embed_dim')}\n")
     
-    is_multi_head = getattr(config, "is_multi_head", False) or getattr(config, "task", "") == "MultiHead_EW_and_LL_vs_LT_TT"
+    is_multi_head = getattr(config, "is_multi_head", False) or getattr(config, "task", "").startswith("MultiHead")
 
     # Train model
     weight_decay = getattr(config, "weight_decay", 0.01)
@@ -177,7 +177,7 @@ def train_single_fold(
             optimizer_type=optimizer_type,
             loss_weight_pol=getattr(config, "loss_weight_pol", 1.0),
             max_epochs=config.max_epochs,
-            early_stopping_patience=config.early_stopping_patience,
+            early_stopping_patience=getattr(config, "early_stopping_patience", 20),
             checkpoint_dir=str(checkpoint_dir),
         )
     else:
@@ -192,7 +192,7 @@ def train_single_fold(
             warmup_epochs=warmup_epochs,
             optimizer_type=optimizer_type,
             max_epochs=config.max_epochs,
-            early_stopping_patience=config.early_stopping_patience,
+            early_stopping_patience=getattr(config, "early_stopping_patience", 20),
             checkpoint_dir=str(checkpoint_dir),
         )
     
@@ -216,17 +216,36 @@ def train_single_fold(
         )
         pol_mask = preds["labels_pol"] >= 0
         if pol_mask.any():
-            plot_score_distribution(
-                probs=preds["probs_pol"][pol_mask],
-                labels=preds["labels_pol"][pol_mask],
-                task_name="PolState_LL_vs_LT_TT",
-                output_path=str(fold_output_dir / "score_distribution_pol.pdf"),
-            )
+            if "probs_ll" in preds and np.any(preds["probs_ll"]):
+                bin_ll = (preds["labels_pol"][pol_mask] == 0).astype(int)
+                plot_score_distribution(
+                    probs=preds["probs_ll"][pol_mask],
+                    labels=bin_ll,
+                    task_name="PolState_LL_vs_LT_TT",
+                    output_path=str(fold_output_dir / "score_distribution_pol_ll.pdf"),
+                )
+                bin_lx = (preds["labels_pol"][pol_mask] <= 1).astype(int)
+                plot_score_distribution(
+                    probs=preds["probs_lx"][pol_mask],
+                    labels=bin_lx,
+                    task_name="PolState_LL_LT_vs_TT",
+                    output_path=str(fold_output_dir / "score_distribution_pol_lx.pdf"),
+                )
+            else:
+                plot_score_distribution(
+                    probs=preds["probs_pol"][pol_mask],
+                    labels=preds["labels_pol"][pol_mask],
+                    task_name="PolState_LL_vs_LT_TT",
+                    output_path=str(fold_output_dir / "score_distribution_pol.pdf"),
+                )
         fold_results = {
             "fold": i_fold,
+            "best_val_loss": getattr(trainer, "best_val_loss", None),
             "best_val_roc_auc": trainer.best_val_auc,
             "test_ew_auc": history["test_ew_auc"],
             "test_pol_auc": history["test_pol_auc"],
+            "test_pol_ll_auc": history.get("test_pol_ll_auc"),
+            "test_pol_lx_auc": history.get("test_pol_lx_auc"),
             "test_mean_auc": history["test_mean_auc"],
             "test_roc_auc": history["test_mean_auc"],
             "output_dir": str(fold_output_dir),
@@ -488,6 +507,12 @@ def main():
         help="Random seed for dataset subsampling"
     )
     parser.add_argument(
+        "--early_stopping_patience",
+        type=int,
+        default=None,
+        help="Override early stopping patience",
+    )
+    parser.add_argument(
         "--timestamp",
         type=str,
         default=None,
@@ -506,6 +531,7 @@ def main():
             "max_epochs": args.epochs,
             "fold": args.fold,
             "interaction_type": args.interaction_type,
+            "early_stopping_patience": args.early_stopping_patience,
             "use_mass": args.use_mass if args.use_mass else None,
             "use_standard_scaler": args.use_standard_scaler if args.use_standard_scaler else None,
             "dataset_fraction": args.dataset_fraction,
