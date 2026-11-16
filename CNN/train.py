@@ -91,7 +91,7 @@ class CNNTrainer:
         learning_rate: float = 0.0001,
         weight_decay: float = 0.0,
         max_epochs: int = 200,
-        early_stopping_patience: int = 15,
+        early_stopping_patience: int = 10,
         checkpoint_dir: str = "./checkpoints",
     ):
         self.model = model.to(device)
@@ -123,6 +123,7 @@ class CNNTrainer:
             "test_roc_auc": None,
         }
 
+        self.best_val_loss = float("inf")
         self.best_val_auc = -1.0
         self.epochs_without_improvement = 0
 

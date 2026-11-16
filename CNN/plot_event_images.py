@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
+from matplotlib.colors import LinearSegmentedColormap
 
 # Add workspace directory and DNN directory
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -22,6 +23,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "DNN"))
 
 from CNN.data_loader import pixelize_eflow_events
 from DNN.data_loader import get_all_parquet_files, load_and_merge_parquet
+
+
+def make_white_cmap(color_hex_mid: str, color_hex_dark: str, name: str):
+    """Create a colormap where 0 is pure white, transitioning to color."""
+    return LinearSegmentedColormap.from_list(name, ["#ffffff", color_hex_mid, color_hex_dark])
 
 
 def save_single_heatmap_pdf(
@@ -118,7 +124,11 @@ def main():
     res = 40
     bins_eta = np.linspace(-5.0, 5.0, res)
 
-    cmaps = ["magma", "viridis", "cividis", "inferno"]
+    cmap_trk = make_white_cmap("#2b83ba", "#08306b", "white_blue")
+    cmap_pho = make_white_cmap("#4dac26", "#00441b", "white_green")
+    cmap_had = make_white_cmap("#d73027", "#67001f", "white_red")
+    cmap_tot = make_white_cmap("#9970ab", "#40004b", "white_purple")
+    cmaps = [cmap_trk, cmap_pho, cmap_had, cmap_tot]
     cbar_labels = [
         r"Avg Track $p_{\mathrm{T}}$ [GeV]",
         r"Avg Photon $E_{\mathrm{T}}$ [GeV]",
@@ -183,9 +193,11 @@ def main():
             if proc_name == "EW_Signal":
                 print("  Generating standalone single-event PDFs...")
                 single_evt = imgs[0]  # shape (3, 40, 40)
-                save_single_heatmap_pdf(single_evt[0], f"{pdf_dir}/single_event_track.pdf", "magma", r"Track $p_{\mathrm{T}}$ [GeV]")
-                save_single_heatmap_pdf(single_evt[1], f"{pdf_dir}/single_event_photon.pdf", "viridis", r"Photon $E_{\mathrm{T}}$ [GeV]")
-                save_single_heatmap_pdf(single_evt[2], f"{pdf_dir}/single_event_hadron.pdf", "cividis", r"Neutral Hadron $E_{\mathrm{T}}$ [GeV]")
+                tot_single = np.sum(single_evt, axis=0)
+                save_single_heatmap_pdf(single_evt[0], f"{pdf_dir}/single_event_track.pdf", cmaps[0], r"Track $p_{\mathrm{T}}$ [GeV]")
+                save_single_heatmap_pdf(single_evt[1], f"{pdf_dir}/single_event_photon.pdf", cmaps[1], r"Photon $E_{\mathrm{T}}$ [GeV]")
+                save_single_heatmap_pdf(single_evt[2], f"{pdf_dir}/single_event_hadron.pdf", cmaps[2], r"Neutral Hadron $E_{\mathrm{T}}$ [GeV]")
+                save_single_heatmap_pdf(tot_single, f"{pdf_dir}/single_event_total.pdf", cmaps[3], r"Total Energy [GeV]")
 
             del df, imgs, loaded_dfs
 
