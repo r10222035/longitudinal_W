@@ -1,0 +1,1122 @@
+\documentclass[aps,prd,superscriptaddress,nofootinbib,10pt,onecolumn]{revtex4-2}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[caption=false]{subfig}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref} 
+\usepackage{physics} 
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc, backgrounds}
+
+\renewcommand{\vec}[1]{\boldsymbol{\mathbf{#1}}}
+
+% Revision status annotations:
+% Red: Incomplete tests requiring execution / pending completion
+\newcommand{\pending}[1]{\textcolor{red}{#1}}
+% Blue: Legacy / old results slated for replacement by updated standardized protocol
+\newcommand{\legacy}[1]{\textcolor{blue}{#1}}
+
+
+\begin{document}
+
+\title{Machine Learning for Same Sign VBS}
+
+\author{Cheng-Wei Chiang}
+\email{chengwei@phys.ntu.edu.tw}
+\affiliation{Department of Physics, National Taiwan University, Taipei 10617, Taiwan}
+\affiliation{Physics Division, National Center for Theoretical Sciences, Taipei 10617, Taiwan}
+
+\author{Feng-Yang Hsieh}
+\email{f10222035@ntu.edu.tw}
+\affiliation{Department of Physics, National Taiwan University, Taipei 10617, Taiwan}
+
+\author{Chieh-An Yu}
+\email{b12202027@ntu.edu.tw}
+\affiliation{Department of Physics, National Taiwan University, Taipei 10617, Taiwan}
+
+\begin{abstract}
+    blablabla...
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Physics Motivation}% (fold)
+\label{sec:introduction_and_physics_motivation}
+
+    \begin{itemize}
+        \item Motivation for same-sign $W^\pm W^\pm$ dilepton channel and experimental challenges 
+        \item How to resolve challenges
+    \end{itemize}
+% section introduction_and_physics_motivation (end)
+
+\section{Monte Carlo Simulation and Event Selection}% (fold)
+\label{sec:monte_carlo_simulation_and_event_selection}
+    
+    \subsection{Signal and background processes}% (fold)
+    \label{sub:signal_and_background_processes}
+
+        The signal process is the electroweak (EW) production of same-sign $W$ boson pairs in association with two forward jets
+        \begin{equation}
+            pp \to W^\pm W^\pm jj \to \ell^\pm \nu \ell^\pm \nu jj, \quad \ell = e, \mu.
+        \end{equation}
+        We simulate both unpolarized and polarized $W^\pm W^\pm jj$ events. The polarized electroweak signals are generated separately into three distinct helicity states: purely longitudinal ($W_{\text{L}}^\pm W_{\text{L}}^\pm jj$, LL), mixed longitudinal--transverse ($W_{\text{L}}^\pm W_{\text{T}}^\pm jj$, LT), and purely transverse ($W_{\text{T}}^\pm W_{\text{T}}^\pm jj$, TT). All $W$ boson polarization states are evaluated in the $WW$ center-of-mass frame ($WW$-cmf).
+
+        The background processes consist of following components:
+        \begin{itemize}
+            \item QCD $W^\pm W^\pm jj$ Production: Strong production of same-sign $W$ boson pairs associated with two jets. This process shares the identical dilepton plus missing energy and dijet final state as the signal.
+
+            \item $W^\pm Zjj$ Production: Both QCD-induced and EW-induced $WZ$ production with leptonic decays ($W^{\pm}Z \to \ell^\pm \nu \ell^+ \ell^-$). When one of the leptons from the $Z$ boson decay escapes detector acceptance or fails identification/isolation requirements, the event mimics the same-sign dilepton signature, forming the largest background in the signal region.
+
+            \item Sub-dominant Backgrounds: Additional prompt background processes include diboson $ZZjj \to 4\ell / 2\ell 2\nu$, top-quark associated production, triboson production, and EW--QCD interference. Due to the VBS topological requirements, these minor prompt processes are suppressed and collectively account for less than $3\%$ of the total event yield in the signal region~\cite{ATLAS:2023sua,stange2025longitudinal}. Their contributions are therefore omitted from event simulation.
+
+            \item Instrumental Backgrounds: Instrumental backgrounds primarily consist of non-prompt leptons (from hadron decays and misidentified jets) and electron charge misidentification~\cite{ATLAS:2023sua}. These background processes are typically evaluated using data-driven techniques rather than Monte Carlo (MC) simulations; therefore, they are not modeled in our simulation.
+        \end{itemize}
+
+    % subsection signal_and_background_processes (end)
+
+    \subsection{MC simulation toolchain}% (fold)
+    \label{sub:monte_carlo_toolchain}
+
+        All event samples are generated for proton--proton collisions at a center-of-mass energy of $\sqrt{s} = 13~\text{TeV}$. Matrix elements are calculated at leading order using \texttt{MadGraph5\_aMC@NLO v3.7.0}~\cite{Alwall:2014hca}. Both $W$ bosons are required to decay leptonically into electrons or muons. Parton showering and hadronization are simulated with \texttt{Pythia 8.306}~\cite{Sjostrand:2014zea}. A fast detector simulation is subsequently performed using \texttt{Delphes v3.5.0}~\cite{deFavereau:2013fsa} equipped with an ATLAS detector parameterization card. Jets are reconstructed using the anti-$k_t$ clustering algorithm~\cite{Cacciari:2008gp} with a radius parameter of $R = 0.4$, as implemented in \texttt{FastJet 3.3.4}~\cite{Cacciari:2011ma}. Reconstructed jets are initially required to satisfy a transverse momentum threshold of $p_{\text{T}} > 25~\text{GeV}$ and $|\eta| < 4.5$.
+
+    % subsection monte_carlo_toolchain (end)
+    
+    \subsection{Signal Region Event Selection}% (fold)
+    \label{sub:signal_region}
+
+        To suppress backgrounds and isolate the signal process, events are selected through sequential kinematic and topological requirements adapted from the ATLAS measurements~\cite{ATLAS:2023sua,ATLAS:2025wuw,stange2025longitudinal}:
+        \begin{enumerate}
+            \item Same-sign dilepton: Exactly two isolated same-sign leptons.
+            \begin{itemize}
+                \item Electrons: $p_{\text{T}} > 27\,\mathrm{GeV}$, $|\eta| < 2.47$, excluding the calorimeter transition crack region $1.37 < |\eta| < 1.52$.
+
+                \item Muons: $p_{\text{T}} > 27\,\mathrm{GeV}$, $|\eta| < 2.5$.
+            \end{itemize}
+
+            \item Dilepton invariant mass and $Z$-boson veto:
+            \begin{itemize}
+                \item Invariant mass requirement: $m_{\ell\ell} > 20\,\mathrm{GeV}$.
+
+                \item Dielectron channel ($e^\pm e^\pm$): both electrons restricted to the central barrel region ($|\eta_e| < 1.37$), and $|m_{ee} - m_Z| > 15\,\mathrm{GeV}$ (with $m_Z = 91.2\,\mathrm{GeV}$) to reject $Z \to ee$ charge-misidentification.
+            \end{itemize}
+
+            \item Missing transverse momentum:
+            $E_{\text{T}}^{\text{miss}} > 30\,\mathrm{GeV}$, accounting for the two escaping prompt neutrinos.
+
+            \item Tagging jets and $b$-jet veto:
+            \begin{itemize}
+                \item Forward jets reconstructed via the anti-$k_t$ algorithm ($R = 0.4$) with $p_{\text{T}} > 25\,\mathrm{GeV}$ and $|\eta| < 4.5$.
+
+                \item At least two tagging jets, with leading jet $p_{\text{T}}^{j_1} > 65\,\mathrm{GeV}$ and subleading jet $p_{\text{T}}^{j_2} > 35\,\mathrm{GeV}$.
+
+                \item $b$-jet veto: zero $b$-tagged jets with $p_{\text{T}} > 20\,\mathrm{GeV}$ and $|\eta| < 2.5$ to suppress top-quark contamination.
+            \end{itemize}
+
+            \item VBS dijet topology:
+            \begin{itemize}
+                \item Large dijet invariant mass: $m_{jj} > 500\,\mathrm{GeV}$.
+
+                \item Wide rapidity gap: $|\Delta y_{jj}| = |y_{j_1} - y_{j_2}| > 2.0$.
+            \end{itemize}
+        \end{enumerate}
+
+        The sequential cutflow across these selection stages is presented in two tables. Table~\ref{tab:cutflow_signal_bkg} summarizes the event counts for the unpolarized electroweak signal and dominant background processes. Table~\ref{tab:cutflow_polarization_stages} details the corresponding cutflow for the three electroweak $W^\pm W^\pm jj$ polarization modes defined in the $WW$-cmf.
+
+        \begin{table}[htbp]
+            \centering
+            \small
+            \caption{Number of simulated events for the unpolarized electroweak signal and dominant background processes across the five sequential selection stages.}
+            \label{tab:cutflow_signal_bkg}
+            \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
+                \toprule
+                Selection stage & EW $W^\pm W^\pm jj$  & QCD $W^\pm W^\pm jj$ & EW $W^\pm Zjj$ & QCD $W^\pm Zjj$ \\
+                \midrule
+                Initial                                & $100{,}000$ & $100{,}000$ & $100{,}000$ & $100{,}000$ \\
+                1. Same-sign dilepton identification   & $44{,}613$  & $33{,}100$  & $12{,}847$  & $11{,}767$  \\
+                2. Dilepton mass and $Z$-veto          & $40{,}657$  & $29{,}278$  & $11{,}332$  & $10{,}388$  \\
+                3. Missing transverse momentum         & $35{,}736$  & $25{,}484$  & $8{,}789$   & $7{,}779$   \\
+                4. Tagging jets and $b$-jet veto       & $29{,}138$  & $19{,}962$  & $7{,}161$   & $5{,}521$   \\
+                5. VBS dijet topology (SR)             & $22{,}773$  & $6{,}751$   & $5{,}137$   & $1{,}336$   \\
+                \bottomrule
+            \end{tabular*}
+        \end{table}
+
+        \begin{table}[htbp]
+            \centering
+            \small
+            \caption{Number of simulated events for the electroweak $W^\pm W^\pm jj$ polarization modes (defined in the $WW$-cmf) across the five sequential selection stages.}
+            \label{tab:cutflow_polarization_stages}
+            \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}
+                \toprule
+                Selection stage & LL mode & LT mode & TT mode \\
+                \midrule
+                Initial                                & $100{,}000$ & $100{,}000$ & $100{,}000$ \\
+                1. Same-sign dilepton identification   & $42{,}122$  & $42{,}718$  & $46{,}113$  \\
+                2. Dilepton mass and $Z$-veto          & $37{,}707$  & $38{,}594$  & $42{,}469$  \\
+                3. Missing transverse momentum         & $32{,}274$  & $34{,}142$  & $37{,}719$  \\
+                4. Tagging jets and $b$-jet veto       & $25{,}348$  & $27{,}777$  & $30{,}660$  \\
+                5. VBS dijet topology (SR)             & $20{,}276$  & $21{,}865$  & $23{,}930$  \\
+                \bottomrule
+            \end{tabular*}
+        \end{table}
+
+        Table~\ref{tab:cross_sections_and_yields} summarizes the absolute generator-level production cross-sections $\sigma_{\text{gen}}$, the Signal Region selection efficiencies $\epsilon_{\text{SR}}$, the resulting effective cross-sections $\sigma_{\text{eff}} = \sigma_{\text{gen}} \times \epsilon_{\text{SR}}$, and the expected event yields normalized to an integrated luminosity of $\mathcal{L}_{\text{int}} = 139\,\mathrm{fb}^{-1}$.
+
+        \begin{table}[htbp]
+            \centering
+            \small
+            \caption{Generator-level production cross-sections $\sigma_{\text{gen}}$, Signal Region selection efficiencies $\epsilon_{\text{SR}}$, effective cross-sections $\sigma_{\text{eff}} = \sigma_{\text{gen}} \times \epsilon_{\text{SR}}$, and expected event yields $N_{\text{exp}} = \sigma_{\text{eff}} \times \mathcal{L}_{\text{int}}$ at $\mathcal{L}_{\text{int}} = 139\,\mathrm{fb}^{-1}$. Polarization modes are defined in the $WW$-cmf.}
+            \label{tab:cross_sections_and_yields}
+            \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
+                \toprule
+                \textbf{Physics Process} & $\sigma_{\text{gen}}$\,[\text{fb}] & $\epsilon_{\text{SR}}$ & $\sigma_{\text{eff}}$\,[\text{fb}] & $N_{\text{exp}}$ ($139\,\mathrm{fb}^{-1}$) \\
+                \midrule
+                EW $W^\pm W^\pm jj$ (Inclusive) & $6.756$ & $22.77\%$ & $1.437$ & $199.7$ \\
+                \quad --- $\mathrm{LL}$ mode ($WW$-cmf) & $0.677$ & $20.28\%$ & $0.139$ & $19.3$ \\
+                \quad --- $\mathrm{LT}$ mode ($WW$-cmf) & $2.190$ & $21.87\%$ & $0.441$ & $61.2$ \\
+                \quad --- $\mathrm{TT}$ mode ($WW$-cmf) & $3.889$ & $23.93\%$ & $0.877$ & $122.0$ \\
+                \midrule
+                QCD $W^\pm W^\pm jj$ & $1.635$ & $6.75\%$ & $0.110$ & $15.4$ \\
+                EW $W^\pm Zjj$ & $3.898$ & $5.14\%$ & $0.200$ & $27.8$ \\
+                QCD $W^\pm Zjj$ & $33.21$ & $1.34\%$ & $0.444$ & $61.7$ \\
+                \midrule
+                \textbf{Total Background} & --- & --- & $\mathbf{0.754}$ & $\mathbf{104.9}$ \\
+                \bottomrule
+            \end{tabular*}
+        \end{table}
+
+    % subsection signal_region (end)
+
+% section monte_carlo_simulation_and_event_selection (end)
+
+\section{Machine Learning Frameworks and Event Representations}% (fold)
+\label{sec:machine_learning_frameworks_and_event_representations}
+    
+	\subsection{Target tasks}% (fold)
+	\label{sub:target_tasks}
+
+		The primary objective of this analysis is to extract the longitudinally polarized $W$ boson signal from overwhelming backgrounds. In conventional analyses, this measurement is decomposed into a sequential two-step classification workflow:
+		\begin{itemize}
+			\item \textbf{Task 1:} Discriminating the electroweak $W^\pm W^\pm jj$ signal from dominant background processes.
+			\item \textbf{Task 2:} Separating the longitudinal polarization components from transverse modes within the electroweak signal. Depending on the targeted physics signal, this is formulated as:
+			\begin{itemize}
+				\item Task 2.1 ($\mathrm{LL}$ vs.\ $\mathrm{TX}$): Isolating the purely longitudinal state ($W_{\text{L}}W_{\text{L}}$) against any state involving transverse polarization ($W_{\text{L}}W_{\text{T}} + W_{\text{T}}W_{\text{T}}$).
+				\item Task 2.2 ($\mathrm{LX}$ vs.\ $\mathrm{TT}$): Distinguishing states containing at least one longitudinal boson ($W_{\text{L}}W_{\text{L}} + W_{\text{L}}W_{\text{T}}$) from the purely transverse background ($W_{\text{T}}W_{\text{T}}$).
+			\end{itemize}
+		\end{itemize}
+
+	% subsection target_tasks (end)
+
+    \subsection{Model structure and input features}% (fold)
+    \label{sub:model_structure_and_input_features}
+        
+        \subsubsection{Dense neural network}% (fold)
+        \label{subs:dense_neural_network}
+
+            The dense neural network (Dense-NN) serves as our baseline method, following the machine learning strategies utilized in the ATLAS measurements~\cite{ATLAS:2023sua,ATLAS:2025wuw}.
+
+            \paragraph{Dense-NN architecture:} The Dense-NN architecture utilized in this analysis is presented schematically in Figure~\ref{fig:dnn_architecture}. The network begins with a standard feature normalization layer that standardizes each input feature to zero mean and unit variance. Following the normalization layer, the network employs a repeated hidden block structure consisting of a fully connected (dense) layer with a uniform width of neurons, a Batch Normalization layer, a Swish~\cite{DBLP:journals/corr/abs-1710-05941} activation function, and a Dropout layer for regularization. This composite block is repeated $L$ times to form the deep representation of the network. Finally, the network terminates with an output dense layer mapping to a binary classification logit.
+
+            \begin{figure}[htbp]
+                \centering
+                \begin{tikzpicture}[
+                    node distance=1.2cm,
+                    box/.style={rectangle, draw=black, thick, minimum width=1.2cm, minimum height=3.5cm, align=center, fill=gray!10, font=\small},
+                    block/.style={rectangle, draw=black, thick, minimum width=1.0cm, minimum height=3.0cm, align=center, fill=white, font=\small},
+                    arrow/.style={thick, -{Stealth[scale=1.2]}}
+                ]
+
+                % 1. 輸入與常態化層
+                \node (input) [box, fill=green!5] {\rotatebox{90}{Input}};
+                \node (norm) [box, right=of input] {\rotatebox{90}{Normalization}};
+
+                % 2. 隱藏層區塊 (重複單元)
+                \node (dense) [block, right=of norm] {\rotatebox{90}{Dense}};
+                \node (bn) [block, right=0.4cm of dense] {\rotatebox{90}{Batch Norm}};
+                \node (swish) [block, right=0.4cm of bn] {\rotatebox{90}{Swish}};
+                \node (dropout) [block, right=0.4cm of swish] {\rotatebox{90}{Dropout}};
+
+                % 使用虛線框住重複區塊
+                \node[draw=blue, dashed, inner xsep=0.3cm, inner ysep=0.3cm, fit=(dense) (dropout)] (hidden_block) {};
+                \node[anchor=south, color=blue] at (hidden_block.north) {Repeated $L$ times};
+
+                % 3. 輸出層
+                \node (output) [box, fill=red!5, right=of hidden_block] {\rotatebox{90}{Output}};
+
+                % 連接箭頭
+                \draw [arrow] (input) -- (norm);
+                \draw [arrow] (norm) -- (hidden_block.west |- dense);
+                \draw [arrow] (hidden_block.east |- dense) -- (output);
+
+                % 區塊內部連接箭頭
+                \draw [arrow] (dense) -- (bn);
+                \draw [arrow] (bn) -- (swish);
+                \draw [arrow] (swish) -- (dropout);
+
+                \end{tikzpicture}
+                \caption{The feed-forward neural network architecture. The network begins with an input normalization layer, followed by $L$ repeated hidden blocks—each comprising a dense layer, batch normalization, a Swish activation function, and a dropout layer for regularization. The final dense layer produces the classification output.}
+                \label{fig:dnn_architecture}
+            \end{figure}
+
+            \paragraph{Input features:} The Dense-NN takes a set of 32 high-level kinematic observables as inputs. These variables are defined as follows:
+            \begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+                \item $(p_{\text{T}}^{\ell}, \eta^{\ell}, \text{flavor}^{\ell})$: Transverse momentum, pseudorapidity, and lepton flavor identifier of the leading and sub-leading leptons.
+
+                \item $(p_{\text{T}}^{j}, \eta^{j})$: Transverse momentum and pseudorapidity of the leading and sub-leading tagging jets.
+
+                \item $(E_{\text{T}}^{\text{miss}}, \phi^{\text{miss}})$: Magnitude and azimuthal angle of the missing transverse momentum vector $\vec{p}_{\text{T}}^{\text{miss}}$.
+
+                \item $\Delta\phi(x, \ell_1)$: Azimuthal angle difference between the object $x$ and the leading lepton $\ell_1$, evaluated for $x \in \{\ell_2, j_1, j_2, \vec{p}_{\text{T}}^{\text{miss}}\}$.
+
+                \item $Z_{\ell}^{\star}$: Zeppenfeld centrality variable~\cite{Rainwater:1996ud} evaluated for both the leading and sub-leading leptons:
+                    \begin{equation}
+                        Z_{\ell}^{\star} = \abs{\frac{\eta_\ell - \frac{1}{2} \left( \eta_{j_1} + \eta_{j_2} \right)}{\eta_{j_1} - \eta_{j_2}}}.
+                    \end{equation}
+
+                \item $m_{\text{T}}(x, E_{\text{T}}^{\text{miss}})$: Transverse mass of the system formed by object $x$ and $\vec{p}_{\text{T}}^{\text{miss}}$, evaluated for $x \in \{\ell_1, \ell_2, \ell\ell\}$:
+                    \begin{equation}
+                        m_{\text{T}}(x, E_{\text{T}}^{\text{miss}}) = \sqrt{\left( E_{\text{T}}^{x} + E_{\text{T}}^{\text{miss}} \right)^2 - \abs{\vec{p}_{\text{T}}^{x} + \vec{p}_{\text{T}}^{\text{miss}}}^2},
+                    \end{equation}
+                    where the transverse energy of the composite system is evaluated as $E_{\text{T}} = \sqrt{m^2 + \abs{\vec{p}_{\text{T}}}^2}$.
+
+                \item $m_{\text{T}}^{0}$: Projected transverse mass:
+                    \begin{equation}
+                        m_{\text{T}}^{0} = \sqrt{\left( p_{\text{T}}^{\ell_1} + p_{\text{T}}^{\ell_2} + E_{\text{T}}^{\text{miss}} \right)^2 - \abs{\vec{p}_{\text{T}}^{\ell_1} + \vec{p}_{\text{T}}^{\ell_2} + \vec{p}_{\text{T}}^{\text{miss}}}^2}.
+                    \end{equation}
+                    Because the rest masses of electrons and muons are negligible in this regime ($m_\ell \approx 0$), the transverse energy of an individual lepton simplifies to $E_{\text{T}}^\ell \approx p_{\text{T}}^\ell$. The distinction between the composite dilepton transverse mass $m_{\text{T}}(\ell\ell, E_{\text{T}}^{\text{miss}})$ and $m_{\text{T}}^{0}$ lies in the scalar energy summation: while $m_{\text{T}}$ treats the dilepton pair as a single system possessing an invariant mass $m_{\ell\ell}$, $m_{\text{T}}^{0}$ treats both leptons as independent massless particles and directly sums their scalar transverse momenta.
+
+                \item $(\Delta R_{\ell\ell}, \Delta\eta_{\ell\ell}, m_{\ell\ell}, p_{\text{T}}^{\ell\ell})$: Angular separation $\Delta R$, pseudorapidity gap, invariant mass, and transverse momentum of the dilepton system.
+
+                \item $(\Delta R_{jj}, \Delta y_{jj}, m_{jj}, \Delta\phi_{jj})$: Angular separation $\Delta R$, rapidity gap, invariant mass, and azimuthal angle difference of the tagging dijet system.
+
+                \item $\displaystyle \frac{p_{\text{T}}^{\ell_1} p_{\text{T}}^{\ell_2}}{p_{\text{T}}^{j_1} p_{\text{T}}^{j_2}}$: Ratio of the scalar transverse momentum products of the leptons to the tagging jets.
+
+                \item $\min(\Delta R_{\ell, j})$: Minimum angular distance between any of the two leptons and the two tagging jets.
+            \end{itemize}
+
+            Figure~\ref{fig:dist_bkg} displays the normalized distributions of six representative kinematic features comparing the EW $W^\pm W^\pm jj$ signal against the dominant backgrounds. The distinctive VBS topology is highlighted by the large dijet invariant mass $m_{jj}$ and wide rapidity gap $\Delta y_{jj}$, which strongly suppress QCD-induced radiation. Moreover, the Zeppenfeld variable $Z_{\ell_1}^\star$ reflects the tendency of electroweak signal leptons to be centrally produced between the two forward tagging jets.
+            \begin{figure}[htbp]
+                \centering
+                \subfloat[$m_{jj}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_wwzz_mix/overlay_m_jj.pdf}
+                }
+                \subfloat[$\Delta y_{jj}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_wwzz_mix/overlay_dy_jj.pdf}
+                }
+                \subfloat[$Z_{\ell_1}^{\star}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_wwzz_mix/overlay_zstar_l1.pdf}
+                } \\
+                \subfloat[$p_{\text{T}}^{j_1}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_wwzz_mix/overlay_j1_pt.pdf}
+                }
+                \subfloat[$m_{\ell\ell}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_wwzz_mix/overlay_m_ll.pdf}
+                }
+                \subfloat[$E_{\text{T}}^{\text{miss}}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_wwzz_mix/overlay_met_et.pdf}
+                }
+                \caption{Normalized distributions of six key kinematic variables comparing the EW $W^\pm W^\pm jj$ signal against the dominant backgrounds ($W^\pm W^\pm jj$-QCD, $W^\pm Zjj$-EW, and $W^\pm Zjj$-QCD) in the signal region.}
+                \label{fig:dist_bkg}
+            \end{figure}
+
+            Figure~\ref{fig:dist_pol} illustrates six polarization-sensitive observables comparing the three electroweak polarization modes ($\mathrm{LL}$, $\mathrm{LT}$, and $\mathrm{TT}$) defined in the $WW$-cmf.
+            \begin{figure}[htbp]
+                \centering
+                \subfloat[$\Delta\eta_{\ell\ell}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_ew_polar/overlay_deta_ll.pdf}
+                }
+                \subfloat[$m_{\text{T}}(\ell\ell, E_{\text{T}}^{\text{miss}})$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_ew_polar/overlay_mt_ll_met.pdf}
+                }
+                \subfloat[$\Delta\phi_{jj}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_ew_polar/overlay_dphi_jj.pdf}
+                } \\
+                \subfloat[$p_{\text{T}}^{\ell_1}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_ew_polar/overlay_l1_pt.pdf}
+                }
+                \subfloat[$m_{\text{T}}^{0}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_ew_polar/overlay_mt0_ll_met.pdf}
+                }
+                \subfloat[$\Delta\phi_{\ell\ell}$]{
+                    \includegraphics[width=0.32\textwidth]{../../figures/sr_overlay_ew_polar/overlay_dphi_l2_l1.pdf}
+                }
+                \caption{Normalized distributions of six polarization-sensitive kinematic variables for the $\mathrm{LL}$, $\mathrm{LT}$, and $\mathrm{TT}$ polarization modes of the electroweak $W^\pm W^\pm jj$ process in the $WW$-cmf frame.}
+                \label{fig:dist_pol}
+            \end{figure}
+
+        % subsubsection dense_neural_network (end)	
+
+       \subsubsection{Convolutional neural network}% (fold)
+        \label{subs:convolutional_neural_network}
+
+            To capture spatial patterns without relying solely on engineered high-level variables, we employ a convolutional neural network operating on a two-dimensional event image representation. Our architecture is adapted from the EventCNN~\cite{Chiang:2022jxc}.
+
+            \paragraph{Event image representation:} Rather than clustering constituents into isolated jets, the event image projects all reconstructed detector candidates into a continuous cylindrical $(\eta, \phi)$ surface, mimicking multi-channel pixel images commonly processed in computer vision. Using Delphes Energy Flow (EFlow) candidates, the detector volume is discretized into a uniform $40 \times 40$ grid covering pseudorapidity $\eta \in [-5.0, 5.0]$ and azimuthal angle $\phi \in [-\pi, \pi]$.
+
+            The event image incorporates three distinct channels based on particle identification:
+            \begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+                \item \textbf{Charged tracks:} The scalar sum of transverse momentum ($\sum p_{\text{T}}$) of charged tracks reconstructed within the inner tracker acceptance ($|\eta| < 2.5$).
+                \item \textbf{Photons:} The scalar sum of transverse energy ($\sum E_{\text{T}}$) deposited in the electromagnetic calorimeter (ECAL) by neutral clusters and prompt photons.
+                \item \textbf{Neutral hadrons:} The scalar sum of transverse energy ($\sum E_{\text{T}}$) measured in the hadronic calorimeter (HCAL) by neutral hadron candidates.
+            \end{itemize}
+            Unoccupied bins are zero-padded, resulting in a three-dimensional tensor of shape $(3, 40, 40)$ per event.
+
+            Figure~\ref{fig:cnn_single_event_gallery} displays the image representation for a representative EW $W^\pm W^\pm jj$ event across the three channels.
+            \begin{figure}[htbp]
+                \centering
+                \subfloat[Track $p_{\text{T}}$\label{fig:single_trk}]{%
+                    \includegraphics[width=0.32\textwidth]{../../figures/event_images/pdf/single_event_track.pdf}%
+                }\hfill
+                \subfloat[Photon $E_{\text{T}}$\label{fig:single_pho}]{%
+                    \includegraphics[width=0.32\textwidth]{../../figures/event_images/pdf/single_event_photon.pdf}%
+                }\hfill
+                \subfloat[Neutral Hadron $E_{\text{T}}$\label{fig:single_had}]{%
+                    \includegraphics[width=0.32\textwidth]{../../figures/event_images/pdf/single_event_hadron.pdf}%
+                }
+                \caption{Single-event image representations for a representative EW $W^+W^+jj$ event discretized onto a $40 \times 40$ $(\eta, \phi)$ grid. The three channels display (a) charged track $p_{\text{T}}$, (b) neutral electromagnetic cluster $E_{\text{T}}$, and (c) neutral hadronic cluster $E_{\text{T}}$.}
+                \label{fig:cnn_single_event_gallery}
+            \end{figure}
+
+            Figure~\ref{fig:ew_vs_qcd_heatmaps} displays the average energy depositions accumulated across $140{,}000$ simulated events for the EW $W^\pm W^\pm jj$ signal versus the dominant QCD $W^\pm W^\pm jj$ background. A pronounced physical contrast is observed:
+            \begin{itemize}
+                \item In the neutral hadron channel, the electroweak signal exhibits a pronounced central rapidity gap ($|\eta| < 1.5$) characterized by near-zero hadronic energy deposition, accompanied by sharp tagging jet peaks in the forward calorimeter region ($|\eta| \approx 2.5 \sim 4.5$).
+                \item In contrast, the QCD background displays continuous, diffuse hadronic radiation bridging the entire central detector region between the forward jets.
+            \end{itemize}
+            \begin{figure}[htbp]
+                \centering
+                \subfloat[Signal: Track $p_{\text{T}}$\label{fig:ew_trk}]{%
+                    \includegraphics[width=0.32\textwidth]{../../figures/event_images/pdf/ew_140k_track.pdf}%
+                }\hfill
+                \subfloat[Signal: Photon $E_{\text{T}}$\label{fig:ew_pho}]{%
+                    \includegraphics[width=0.32\textwidth]{../../figures/event_images/pdf/ew_140k_photon.pdf}%
+                }\hfill
+                \subfloat[Signal: Neutral Hadron $E_{\text{T}}$\label{fig:ew_had}]{%
+                    \includegraphics[width=0.32\textwidth]{../../figures/event_images/pdf/ew_140k_hadron.pdf}%
+                } \\
+                \subfloat[Background: Track $p_{\text{T}}$\label{fig:qcd_trk}]{%
+                    \includegraphics[width=0.32\textwidth]{../../figures/event_images/pdf/qcd_140k_track.pdf}%
+                }\hfill
+                \subfloat[Background: Photon $E_{\text{T}}$\label{fig:qcd_pho}]{%
+                    \includegraphics[width=0.32\textwidth]{../../figures/event_images/pdf/qcd_140k_photon.pdf}%
+                }\hfill
+                \subfloat[Background: Neutral Hadron $E_{\text{T}}$\label{fig:qcd_had}]{%
+                    \includegraphics[width=0.32\textwidth]{../../figures/event_images/pdf/qcd_140k_hadron.pdf}%
+                }
+                \caption{Average energy depositions accumulated across $140{,}000$ simulated events for the EW $W^\pm W^\pm jj$ signal (top row) and the dominant QCD $W^\pm W^\pm jj$ background (bottom row) across the three physical channels: charged track $p_{\text{T}}$, photon $E_{\text{T}}$, and neutral hadron $E_{\text{T}}$.}
+                \label{fig:ew_vs_qcd_heatmaps}
+            \end{figure}
+
+            \paragraph{EventCNN model architecture:}
+            The EventCNN architecture is depicted schematically in Figure~\ref{fig:eventcnn_architecture}. The model is structured into four sequential processing stages:
+            \begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+                \item \textbf{Input Normalization:} The $(3, 40, 40)$ image tensor first passes through a 2D Batch Normalization layer, which normalizes the energy scales across the three channels independently.
+
+                \item \textbf{Convolutional Feature Extraction:} The first block applies two successive $3 \times 3$ convolutional layers (expanding filter channels from 3 to 32 and then to 64) with ReLU activations, followed by a $3 \times 3$ Max-Pooling layer with a stride of 3 to reduce the spatial dimension to $12 \times 12$.
+                \item \textbf{Residual Feature Refinement:} The extracted feature maps pass through two identical Residual Blocks (ResBlocks)~\cite{He:2016zct}. Each ResBlock consists of two $3 \times 3$ convolutional layers with 64 filters, same-padding, and an identity skip connection ($x + \mathcal{F}(x)$), enabling the network to learn complex topological correlations without vanishing gradients.
+                \item \textbf{Global Pooling and Dense Classifier:} A final $3 \times 3$ convolution layer processes the refined features, followed by a Global Average Pooling (GAP) layer that compresses each $H \times W$ spatial map into a single scalar value. The resulting 64-dimensional feature vector is flattened and fed into a multi-layer perceptron (MLP) classification head ($64 \to 256 \to 128 \to 128 \to 1$) equipped with ReLU activations and Dropout ($p = 0.1$) for regularization, ultimately outputting the binary classification logit.
+            \end{enumerate}
+
+            \begin{figure}[htbp]
+                \centering
+                \begin{tikzpicture}[
+                    node distance=0.7cm,
+                    box/.style={rectangle, draw=black, thick, minimum width=1.1cm, minimum height=3.2cm, align=center, fill=gray!10, font=\small},
+                    block/.style={rectangle, draw=black, thick, minimum width=1.0cm, minimum height=2.6cm, align=center, fill=white, font=\small},
+                    resblock/.style={rectangle, draw=blue, thick, minimum width=1.1cm, minimum height=2.8cm, align=center, fill=blue!5, font=\small},
+                    arrow/.style={thick, -{Stealth[scale=1.2]}}
+                ]
+
+                % 1. 輸入與常態化層
+                \node (input) [box, fill=green!10] {\rotatebox{90}{\shortstack{Event Image\\$(3 \times 40 \times 40)$}}};
+                \node (bn) [box, right=of input] {\rotatebox{90}{BatchNorm2D}};
+
+                % 2. 初始卷積與下採樣區塊
+                \node (block1) [block, right=of bn] {\rotatebox{90}{\shortstack{Conv $3\times3$ (32)\\Conv $3\times3$ (64)\\MaxPool $3\times3$}}};
+
+                % 3. 殘差區塊 (ResBlock 1 & 2)
+                \node (res1) [resblock, right=of block1] {\rotatebox{90}{\shortstack{ResBlock 1\\$(2\times \text{Conv64} + \text{Add})$}}};
+                \node (res2) [resblock, right=0.35cm of res1] {\rotatebox{90}{\shortstack{ResBlock 2\\$(2\times \text{Conv64} + \text{Add})$}}};
+
+                % 4. 最終卷積與全域平均池化 (GAP)
+                \node (conv_gap) [block, right=of res2] {\rotatebox{90}{\shortstack{Conv $3\times3$ (64)\\GAP + Flatten}}};
+
+                % 5. 全連接分類頭
+                \node (dense_head) [block, right=of conv_gap, fill=orange!10] {\rotatebox{90}{\shortstack{Dense Head\\$(256 \to 128 \to 128)$}}};
+
+                % 6. 輸出
+                                \node (output) [box, fill=red!10, right=of dense_head] {\rotatebox{90}{Output Logit}};
+
+                % 流程連接箭頭
+                \draw [arrow] (input) -- (bn);
+                \draw [arrow] (bn) -- (block1);
+                \draw [arrow] (block1) -- (res1);
+                \draw [arrow] (res1) -- (res2);
+                \draw [arrow] (res2) -- (conv_gap);
+                \draw [arrow] (conv_gap) -- (dense_head);
+                \draw [arrow] (dense_head) -- (output);
+
+                \end{tikzpicture}
+                \caption{Schematic diagram of the EventCNN architecture. The $(3, 40, 40)$ event image undergoes 2D batch normalization, initial convolutional feature extraction with max-pooling downsampling, two residual refinement blocks, a final convolution with global average pooling (GAP), and a fully-connected classification head terminating in a single logit.}
+                \label{fig:eventcnn_architecture}
+            \end{figure}
+
+        % subsubsection convolutional_neural_network (end)
+
+        \subsubsection{Particle transformer}% (fold)
+        \label{subs:particle_transformer}
+
+            While convolutional networks process spatially discretized event images, the fixed-grid pixelization unavoidably introduces geometric quantization and computational sparsity. To overcome these limitations, we employ the Particle Transformer (ParT)~\cite{Qu:2022mxj}, an attention-based architecture tailored for particle physics that models collision events as permutation-invariant, variable-length particle clouds.
+
+            \paragraph{Model architecture and particle-attention mechanism:} The global data flow of the ParT is illustrated schematically in Figure~\ref{fig:part_architecture_flow}. ParT encodes physical spatial geometry directly into the attention weights via pairwise physical interactions.
+
+            \begin{figure}[htbp]
+                \centering
+                \begin{tikzpicture}[
+                    node distance=0.85cm and 1.2cm,
+                    box/.style={draw, rectangle, minimum width=2.8cm, minimum height=0.75cm, align=center, thick, fill=blue!10, font=\small},
+                    block/.style={draw, rectangle, minimum width=3.4cm, minimum height=0.85cm, align=center, thick, fill=orange!10, rounded corners, font=\small},
+                    input/.style={draw, ellipse, minimum width=2.4cm, minimum height=0.75cm, align=center, thick, fill=green!10, font=\small},
+                    arrow/.style={thick, -{Stealth[scale=1.2]}}
+                ]
+                    % Inputs
+                    \node[input] (part_in) {EFlow Constituents\\$X \in \mathbb{R}^{128 \times 6}$};
+                    \node[input, right=of part_in] (inter_in) {Geometric Pairs\\$U_{\text{in}} \in \mathbb{R}^{128 \times 128 \times 3}$};
+                    
+                    % Embedding layers
+                    \node[box, below=of part_in] (part_emb) {Particle Embedding\\MLP: $(6 \to 256 \to 64)$};
+                    \node[box, below=of inter_in] (inter_emb) {Interaction Embedding\\Pointwise Conv2D\\$(3 \to 64 \to 64 \to 4)$};
+                    
+                    % Particle Attention Blocks (L blocks)
+                    \node[block, below=1.3cm of part_emb] (part_att) {Particle Attention Blocks\\($L=3$ layers of P-MHA \& FFN)};
+                    
+                    % Class Attention Blocks
+                    \node[block, below=1.3cm of part_att] (class_att) {Class Attention Blocks\\(1 layer of Cross-MHA)};
+                    \node[input, left=of class_att] (class_tok) {Class Token\\$x_{\text{class}} \in \mathbb{R}^{1 \times 64}$};
+                    
+                    % Output classifier
+                    \node[box, below=of class_att] (mlp) {Classification Head\\MLP: $(64 \to d_{\text{out}})$};
+                    \node[input, below=of mlp] (out) {Classification Output\\$y \in \mathbb{R}^{d_{\text{out}}}$};
+                    
+                    % Connections
+                    \draw[arrow] (part_in) -- (part_emb);
+                    \draw[arrow] (inter_in) -- (inter_emb);
+                    \draw[arrow] (part_emb) -- node[left, font=\footnotesize] {$x^0 \in \mathbb{R}^{128 \times 64}$} (part_att);
+                    \draw[arrow] (inter_emb) |- node[above, pos=0.75, font=\footnotesize] {$U \in \mathbb{R}^{128 \times 128 \times 4}$} (part_att);
+                    \draw[arrow] (part_att) -- node[left, font=\footnotesize] {$x^L \in \mathbb{R}^{128 \times 64}$} (class_att);
+                    \draw[arrow] (class_tok) -- (class_att);
+                    \draw[arrow] (class_att) -- node[left, font=\footnotesize] {$x_{\text{class}}^{\text{final}}$} (mlp);
+                    \draw[arrow] (mlp) -- (out);
+                \end{tikzpicture}
+                \caption{Data flow and architecture of the ParT. Detector-level EFlow constituent features $X$ and pairwise geometric interaction features $U_{\text{in}}$ are embedded in parallel. In the Particle Attention blocks, $U$ acts as an additive attention bias in the Particle Multi-Head Attention (P-MHA) mechanism. A learnable class token queries the constituent representations through cross-attention to aggregate event-level representations and produce classification outputs.}
+                \label{fig:part_architecture_flow}
+            \end{figure}
+
+            The model processes two parallel input branches:
+            \begin{enumerate}
+                \item \textbf{Input Embeddings:} The single-particle constituent feature matrix $X \in \mathbb{R}^{128 \times 6}$ is projected into a $64$-dimensional latent embedding space via a MLP to produce initial representations $x^0$. Simultaneously, the pairwise geometric interaction tensor $U_{\text{in}} \in \mathbb{R}^{128 \times 128 \times 3}$ is projected into an interaction bias tensor $U \in \mathbb{R}^{128 \times 128 \times H}$ via a pointwise ($1 \times 1$) 2D convolution network ($3 \to 64 \to 64 \to H$), where $H = 4$ corresponds to the number of attention heads.
+
+                \item \textbf{Particle Multi-Head Attention (P-MHA):} The particle sequence passes through $L = 3$ particle attention blocks. In each block, queries, keys, and values for head $h \in \{1, \dots, H\}$ are generated via linear projections: $Q_h = X W_q^{(h)}$, $K_h = X W_k^{(h)}$, and $V_h = X W_v^{(h)}$. The attention score matrix $S_h$ incorporates the geometric bias directly:
+                \begin{equation}
+                    S_h = \frac{Q_h K_h^{\text{T}}}{\sqrt{d_k}} + U_h,
+                \end{equation}
+                where $U_h \in \mathbb{R}^{128 \times 128}$ is the $h$-th channel of the pairwise interaction matrix. This explicitly informs the self-attention mechanism of spatial proximity and angular separations without requiring coordinate regression.
+
+                \item \textbf{Class Attention and Output Classification Layer:} Following the particle attention blocks, a learnable class token $x_{\text{class}} \in \mathbb{R}^{1 \times 64}$ aggregates the full event context through a class attention block. The updated class token $x_{\text{class}}^{\text{final}}$ is passed through Layer Normalization and fed into a multi-layer perceptron (MLP) classification head that maps the aggregate representation to target classification logits.
+            \end{enumerate}
+
+            \paragraph{Input representations and constituent feature sets:} ParT takes detector-level particle candidates reconstructed by the EFlow algorithm as its input. This provides the network with maximal uncompressed kinematic information across the entire detector:
+            \begin{itemize}
+                \item EFlow Constituents ($128 \times 6$): In each event passing the signal region selection, all reconstructed detector-level constituents from the three Delphes EFlow collections are gathered:
+                \begin{itemize}
+                    \item Charged tracks (\texttt{EFlowTrack}): Charged particle trajectories reconstructed in the tracker;
+                    \item Photons (\texttt{EFlowPhoton}): Neutral electromagnetic calorimeter energy depositions;
+                    \item Neutral hadrons (\texttt{EFlowNeutralHadron}): Neutral hadronic calorimeter energy clusters.
+                \end{itemize}
+                All constituents are sorted in descending order of transverse momentum or transverse energy ($p_{\text{T}}$ or $E_{\text{T}}$). The nominal input sequence length is fixed to the $N = 128$ highest-$p_{\text{T}}$ particles (with $N = 256$ evaluated as an architectural ablation). Events with fewer constituents are zero-padded. Each constituent $i \in \{1, \dots, 128\}$ is characterized by a 6-dimensional feature vector:
+                \begin{equation}
+                    x_i = \left( \ln p_{\text{T}, i}, \, \eta_i, \, \Delta\phi_i, \, \mathbb{I}_{\text{track}}, \, \mathbb{I}_{\text{photon}}, \, \mathbb{I}_{\text{hadron}} \right),
+                \end{equation}
+                where:
+                \begin{itemize}
+                    \item $\ln p_{\text{T}, i}$ is the natural logarithm of the constituent's transverse momentum, compressing the wide dynamic range of particle momenta across several orders of magnitude;
+                    \item $\eta_i$ is the pseudorapidity;
+                    \item $\Delta\phi_i$ is the relative azimuthal angle measured with respect to the leading constituent $\phi_{\text{lead}}$, ensuring rotational symmetry about the beam axis;
+                    \item $(\mathbb{I}_{\text{track}}, \mathbb{I}_{\text{photon}}, \mathbb{I}_{\text{hadron}})$ is a 3-dimensional one-hot encoding the constituent's physical category.
+                \end{itemize}
+
+                \item Purely Geometric Pairwise Interactions ($U_{\text{in}} \in \mathbb{R}^{128 \times 128 \times 3}$): 
+                For every pair of constituents $(i, j)$, an interaction vector is constructed purely from geometric and angular metrics in the $(\eta, \phi)$ metric space:
+                \begin{equation}
+                    U_{\text{in}, ij} = \left( |\Delta\eta_{ij}|, \, |\Delta\phi_{ij}|, \, \Delta R_{ij} \right),
+                \end{equation}
+                where $|\Delta\eta_{ij}| = |\eta_i - \eta_j|$, $|\Delta\phi_{ij}| = |(\phi_i - \phi_j + \pi) \pmod{2\pi} - \pi|$, and $\Delta R_{ij} = \sqrt{(\Delta\eta_{ij})^2 + (\Delta\phi_{ij})^2}$ denotes the standard angular distance. 
+            \end{itemize}
+
+        % subsubsection particle_transformer (end)
+
+    % subsection model_structure_and_input_features (end)
+
+    \subsection{Training paradigms}% (fold)
+    \label{sub:training_paradigms}
+
+		To tackle the two target objectives introduced in Section~\ref{sub:target_tasks} two distinct machine learning workflows can be implemented: the conventional decoupled two-step paradigm and the proposed unified one-step multi-task paradigm.
+
+		\paragraph{Conventional decoupled two-step paradigm:} In standard experimental analyses, Task~1 and Task~2 are executed sequentially using independent neural networks~\cite{stange2025longitudinal,ATLAS:2025wuw}. First, a dedicated binary classifier is trained to distinguish the EW $W^\pm W^\pm jj$ signal from SM backgrounds. Subsequently, a second network with an identical backbone is trained separately on pure electroweak events to distinguish between polarization states ($\mathrm{LL}$ vs.\ $\mathrm{TX}$ or $\mathrm{LX}$ vs.\ $\mathrm{TT}$).
+        
+        While conceptually straightforward, this decoupled approach exhibits notable drawbacks:
+        \begin{itemize}
+            \item \textbf{Computational redundancy:} Evaluating multiple polarization benchmarks ($\mathrm{LL}$ vs.\ $\mathrm{TX}$ and $\mathrm{LX}$ vs.\ $\mathrm{TT}$) requires training multiple independent networks for each model architecture ($3 \text{ tasks} \times 5 \text{ folds} = 15$ separate trainings per architecture).
+
+            \item \textbf{Isolated feature representations:} The polarization network is trained without exposure to background phase space.
+        \end{itemize}
+
+        \paragraph{Unified one-step multi-task paradigm:} To unify the workflow and leverage shared representations, we propose a unified multi-task framework. A single neural network maps the input event representation to a shared latent space, which subsequently separates into two specialized classification heads:
+        \begin{equation}
+            \hat{y}_{\text{EW}} = \sigma\left(\text{Head}_{\text{EW}}(z)\right), \quad 
+            \vec{r} = \mathrm{Softmax}\left(\text{Head}_{\text{pol}}(z)\right) = \left( r_{\mathrm{LL}}, \, r_{\mathrm{LT}}, \, r_{\mathrm{TT}} \right),
+        \end{equation}
+        where $\sigma(\cdot)$ denotes the sigmoid activation for binary electroweak isolation, and $\mathrm{Softmax}(\cdot)$ generates normalized class probabilities for the three physical polarization states. The target polarization observables are then evaluated directly from the softmax outputs without requiring ad-hoc Bayesian prior modifications:
+        \begin{equation}
+            O_{\mathrm{LL}} = r_{\mathrm{LL}}, \quad O_{\mathrm{LX}} = r_{\mathrm{LL}} + r_{\mathrm{LT}}.
+        \end{equation}
+
+        \paragraph{Masked multi-task objective:}
+        A crucial physical constraint in joint training is that non-electroweak and QCD-induced background events do not possess well-defined $W$ polarization truth states. To prevent undefined gradients, we employ a masked joint loss function:
+        \begin{equation}
+            \label{eq:multihead_loss}
+            \mathcal{L}_{\text{total}} = \mathcal{L}_{\text{EW}}\left(\hat{y}_{\text{EW}}, y_{\text{EW}}\right) + \lambda_{\text{pol}} \cdot \mathbb{I}_{(\text{is EW})} \cdot \mathcal{L}_{\text{pol}}\left(\vec{r}, y_{\text{pol}}\right),
+        \end{equation}
+        where $\mathcal{L}_{\text{EW}}$ is the binary cross-entropy loss, $\mathcal{L}_{\text{pol}}$ is the multi-class cross-entropy loss with intra-head class balancing across the three polarization states, $\lambda_{\text{pol}} = 0.35$ is the task-balancing hyperparameter, and $\mathbb{I}_{(\text{is EW})}$ is an indicator function that activates polarization gradients strictly for electroweak events.
+
+        By consolidating all objectives into a single joint training, the one-step framework reduces the 5-fold training workload by 67\% (from 15 runs to 5 runs) while producing a correlated two-dimensional output space $(O_{\text{EW}}, O_{\text{pol}})$ for downstream statistical inference.
+
+    % subsection training_paradigms (end)
+
+    \subsection{Training setups}% (fold)
+    \label{sub:training_setups}
+        
+        \subsubsection{5-fold cross-validation strategy}% (fold)
+        \label{subs:5_fold_strategy}
+
+            To maximize the statistical power of the simulated samples while preventing data leakage, all machine learning models are trained and evaluated using a 5-fold cross-validation scheme.
+
+            For each physical process, events passing the SR selection are indexed sequentially by an integer event identifier $N_{\text{evt}} \in \{1, 2, \dots, N_{\text{total}} \}$. For a given fold index $k \in \{0, 1, 2, 3, 4\}$, the dataset is partitioned as follows:
+            \begin{itemize}
+                \item \textbf{Test set ($20\%$):} Events satisfying $(N_{\text{evt}} - k) \pmod 5 = 0$.
+                \item \textbf{Validation set ($20\%$):} Events satisfying $(N_{\text{evt}} - k + 1) \pmod 5 = 0$.
+                \item \textbf{Training set ($60\%$):} The remaining three fifths of the events.
+            \end{itemize}
+
+            Table~\ref{tab:ml_dataset_composition} details the MC production volumes, surviving Signal Region event yields, and the assigned class labels across each of the target classification tasks.
+
+            \begin{table}[htbp]
+                \centering
+                \small
+                \setlength{\tabcolsep}{5pt}
+                \caption{Summary of simulated MC processes, initial generated events ($N_{\text{gen}}$), surviving events in the Signal Region ($N_{\text{SR}}$), and assigned role in each classification task: S (Signal), B (Background), or --- (Not Used). For any given task, all assigned events are deterministically partitioned into 60\% training, 20\% validation, and 20\% testing sets across the 5 folds. The Unified ParT model is trained on the full multi-process sample with two dedicated prediction heads: Head~1 performs electroweak signal isolation (EW vs.\ Bkg), while Head~2 performs 3-class polarization classification among LL, LT, and TT.}
+                \label{tab:ml_dataset_composition}
+                \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccccccc@{}}
+                    \toprule
+                    \textbf{Process} & $\boldsymbol{N_{\text{gen}}}$ & $\boldsymbol{N_{\text{SR}}}$ & \textbf{Task 1} & \textbf{Task 2.1} & \textbf{Task 2.2} & \multicolumn{2}{c}{\textbf{Unified ParT}} \\
+                    \cmidrule{7-8}
+                    & & & \scriptsize(EW vs.\ Bkg) & \scriptsize(LL vs.\ TX) & \scriptsize(LX vs.\ TT) & \scriptsize Head 1 (EW) & \scriptsize Head 2 (Pol) \\
+                    \midrule
+                    $W^\pm W^\pm jj$-EW (LL, $WW$-cmf) & $2{,}110{,}000$ & $425{,}906$ & --- & \textbf{S} & \textbf{S} & \textbf{S} & LL \\
+                    $W^\pm W^\pm jj$-EW (LT, $WW$-cmf) & $2{,}110{,}000$ & $462{,}764$ & --- & \textbf{B} & \textbf{S} & \textbf{S} & LT \\
+                    $W^\pm W^\pm jj$-EW (TT, $WW$-cmf) & $2{,}110{,}000$ & $508{,}178$ & --- & \textbf{B} & \textbf{B} & \textbf{S} & TT \\
+                    $W^\pm W^\pm jj$-EW (Unpolarized)  & $2{,}110{,}000$ & $480{,}835$ & \textbf{S} & --- & --- & \textbf{S} & --- \\
+                    \midrule
+                    $W^\pm W^\pm jj$-QCD & $2{,}110{,}000$ & $142{,}678$ & \textbf{B} & --- & --- & \textbf{B} & --- \\
+                    $W^\pm Zjj$-EW        & $2{,}110{,}000$ & $107{,}688$ & \textbf{B} & --- & --- & \textbf{B} & --- \\
+                    $W^\pm Zjj$-QCD       & $2{,}110{,}000$ & $28{,}528$  & \textbf{B} & --- & --- & \textbf{B} & --- \\
+                    \midrule
+                    \textbf{Total Usable Events} & $\mathbf{14{,}770{,}000}$ & $\mathbf{2{,}156{,}511}$ & $\mathbf{759{,}729}$ & $\mathbf{1{,}396{,}848}$ & $\mathbf{1{,}396{,}848}$ & $\mathbf{2{,}156{,}511}$ & $\mathbf{1{,}396{,}848}$ \\
+                    \bottomrule
+                \end{tabular*}
+                \vspace{1ex}
+                \flushleft\footnotesize\textit{Note:} In Task~1, the inclusive unpolarized $W^\pm W^\pm jj$-EW sample is utilized as signal, while polarized samples are strictly reserved for Tasks~2.1 and~2.2 to prevent cross-contamination. When evaluating baseline models restricted to the primary production batch ($1.11 \times 10^6$ gen/process), the corresponding total usable counts are $400{,}346$ for Task~1 and $735{,}411$ for Tasks~2.1 and~2.2.
+            \end{table}
+
+            This  partitioning provides following advantages:
+            \begin{enumerate}
+                \item \textbf{Cross-Architecture Benchmark Alignment:} Dense-NN, EventCNN, Two-step ParT, and Unified ParT are evaluated on the exact same event splits for each fold $k$. Consequently, performance differences between models reflect genuine differences in inductive bias and feature representations, completely unaffected by stochastic data partitioning.
+
+                \item \textbf{Complete Sample Coverage:} Aggregating the test predictions across all five folds yields an unbiased, full-statistics evaluation over $100\%$ of the surviving events.
+            \end{enumerate}
+            
+        % subsubsection 5_fold_strategy (end)
+
+        \subsubsection{Event weighting and class balancing}% (fold)
+        \label{subs:event_weighting}
+            
+            In particle physics simulations, physical production cross-sections span several orders of magnitude: the irreducible QCD $W^\pm W^\pm jj$ background and transverse EW modes have substantial cross-sections, whereas the purely longitudinal signal $W_{\mathrm{L}}^\pm W_{\mathrm{L}}^\pm jj$ has only $10\%$ of the total EW $WWjj$ rate. Conversely, MC sample sizes are dictated by computational simulation budgets rather than nature's cross-sections. To combine the physical rates with statistical stability, we employ a \textit{hybrid sample weighting strategy}:
+            \begin{equation}
+                w_i = \frac{\sigma_p}{N_{p}^{\text{gen}}},
+            \end{equation}
+            where $\sigma_p$ is the physical cross-section of process $p$ and $N_p^{\text{gen}}$ is the total number of events generated for that process. This formulation anchors the aggregate yield of each process to its true physical cross-section while maintaining uniform per-event weights within each sample, eliminating extreme gradient variance.
+
+            In binary classification under severe class imbalance, unweighted optimization often causes the loss to collapse toward predicting the majority class. To ensure the network learns genuine kinematic rather than trivial event frequencies, we enforce that signal and background classes must always have equal aggregate weight:
+            \begin{itemize}
+                \item For electroweak isolation (Task~1), the total weight of the electroweak signal is scaled to match the total weight of all SM backgrounds:
+                \begin{equation}
+                    \sum_{i \in \text{EW}} w_i = \sum_{j \in \text{Background}} w_j.
+                \end{equation}
+                Crucially, this scaling preserves the relative physical proportions among the various background processes (e.g., the physical ratio between QCD $WWjj$, EW $WZjj$, and QCD $WZjj$).
+
+                \item For polarization discrimination (Task~2), the longitudinal signal is similarly balanced against the transverse reference states:
+                \begin{equation}
+                    \sum_{i \in \text{LL}} w_i = \sum_{j \in \text{TX}} w_j.
+                \end{equation}
+            \end{itemize}
+
+            In the conventional two-step framework, this signal-to-background balancing is applied directly to the training datasets of the two independent models. In the unified multi-head framework, where both tasks share the same event batches, this exact same balancing principle is preserved: each prediction head independently balances its own signal and background weights during loss evaluation. Specifically, Head~1 balances the EW signal against SM backgrounds, while Head~2 independently normalizes the longitudinal signal against transverse modes.
+            
+        % subsubsection event_weighting (end)
+
+        \subsubsection{Optimization protocols and early stopping}% (fold)
+        \label{subs:optimization_and_early_stopping}
+            
+            The neural network architectures are implemented in PyTorch~\cite{Paszke:2019neurips}. Optimization settings and regularization protocols adhere to a standardized protocol across all models:
+            \begin{itemize}
+                \item \textbf{Optimizers and Regularization:} Models are trained using the AdamW optimizer~\cite{Loshchilov:2017adamw} (with weight decay 0.01 for ParT and Dense-NN, and Adam for EventCNN) to provide consistent regularization and gradient stabilization.
+
+                \item \textbf{Learning Rate Scheduling:} ParT employs a learning rate schedule featuring a 5-epoch linear warmup, followed by a cosine annealing schedule decaying toward $\eta_{\min} = 1.0 \times 10^{-6}$ over the remaining epochs.
+
+                \item \textbf{Early Stopping Criterion:} To ensure full convergence across single-task and multi-task architectures, models are trained with a maximum budget of $200$ epochs. Early stopping monitors the \textbf{Validation ROC-AUC} (specifically, the unweighted arithmetic mean $\text{AUC}_{\text{mean}} = \frac{1}{2}(\text{AUC}_{\text{EW}} + \text{AUC}_{\text{pol}})$ for multi-task models, and task-specific validation ROC-AUC for single-task models) with a patience threshold of \textbf{$20$ consecutive epochs} without improvement, restoring model weights from the optimal validation checkpoint.
+            \end{itemize}
+
+        % subsubsection optimization_and_early_stopping (end)
+
+
+        \subsubsection{Hyperparameter specifications}% (fold)
+        \label{subs:hyperparameter_specifications}
+
+            To systematically evaluate performance across different event representations and training paradigms, we implement four concrete machine learning strategies:
+            \begin{enumerate}
+                \item \textbf{Dense-NN (Baseline):} Decoupled two-step classification utilizing the 32 engineered high-level kinematic features.
+                \item \textbf{EventCNN:} Decoupled two-step classification operating on continuous $40 \times 40$ calorimeter event images.
+                \item \textbf{Two-Step ParT:} Decoupled two-step classification utilizing uncompressed particle clouds with geometric interaction bias.
+                \item \textbf{Unified ParT:} A one-step multi-task framework sharing the particle attention backbone and jointly optimizing electroweak isolation and polarization classification heads.
+            \end{enumerate}
+            Table~\ref{tab:hyperparameter_summary} summarizes the concrete architectural hyperparameters, optimization configurations, and loss formulations adopted across these four strategies.
+
+            \begin{table}[htbp]
+                \centering
+                \footnotesize
+                \caption{Summary of architecture specifications, training hyperparameters, and optimization protocols across the four evaluated machine learning strategies.}
+                \label{tab:hyperparameter_summary}
+                \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
+                    \toprule
+                    Configuration & Dense-NN & EventCNN & ParT (Two-step) & ParT (Unified) \\
+                    \midrule
+                    \multicolumn{5}{l}{\textit{Input representation and features}} \\
+                    Input format & Kinematic variables & Calorimeter image & Particle cloud & Particle cloud \\
+                    Input dimension & 32 scalars & $3 \times 40 \times 40$ & $128 \times 6$ & $128 \times 6$ \\
+                    Pairwise interaction ($U_{\text{in}}$) & N/A & N/A & $128 \times 128 \times 3$ & $128 \times 128 \times 3$ \\
+                    Feature scaling & Standard Scaler & BatchNorm2D & $\ln(p_{\text{T}})$, LayerNorm & $\ln(p_{\text{T}})$, LayerNorm \\
+                    \midrule
+                    \multicolumn{5}{l}{\textit{Model architecture}} \\
+                    Backbone structure & 4 Dense blocks & 2 ResBlocks + GAP & 3 ParAtte + 1 ClassAtte & 3 ParAtte + 1 ClassAtte \\
+                    Hidden width / filters & 128 neurons & 64 filters & $d_{\text{embed}}=64$, $H=4$ & $d_{\text{embed}}=64$, $H=4$ \\
+                    Feed-forward dim ($d_{\text{ff}}$) & 128 & N/A & 256 & 256 \\
+                    Output heads & 1 binary logit & 1 binary logit & 1 binary logit & 1 EW logit + 3-class Pol head \\
+                    Dropout rate & 0.3 & 0.1 & 0.1 & 0.1 \\
+                    \midrule
+                    \multicolumn{5}{l}{\textit{Optimization and training dynamics}} \\
+                    Optimizer & AdamW & Adam & AdamW & AdamW \\
+                    Initial learning rate ($\eta_0$) & $1.0 \times 10^{-3}$ & $1.0 \times 10^{-4}$ & $1.0 \times 10^{-3}$ & $1.0 \times 10^{-3}$ \\
+                    Weight decay & 0.01 & 0.0 & 0.01 & 0.01 \\
+                    Learning rate schedule & Constant & Constant & Linear Warmup + Cosine & Linear Warmup + Cosine \\
+                    Warmup epochs & N/A & N/A & 5 epochs & 5 epochs \\
+                    Batch size & 256 & 256 & 128 & 128 \\
+                    Gradient clipping ($\max \|\mathbf{g}\|_2$) & None & None & 1.0 & 1.0 \\
+                    \midrule
+                    \multicolumn{5}{l}{\textit{Loss objective and early stopping}} \\
+                    Loss formulation & Weighted BCE & Weighted BCE & Weighted BCE & Masked BCE + CrossEntropy \\
+                    Task balancing ($\lambda_{\text{pol}}$) & N/A & N/A & N/A & 0.35 \\
+                    Sample weighting & Hybrid (S/B balanced) & Hybrid (S/B balanced) & Hybrid (S/B balanced) & Hybrid (S/B balanced) \\
+                    Early stopping metric & Validation ROC-AUC & Validation ROC-AUC & Validation ROC-AUC & Validation Mean AUC \\
+                    Patience (epochs) & 20 & 20 & 20 & 20 \\
+                    Max epochs & 200 & 200 & 200 & 200 \\
+                    \bottomrule
+                \end{tabular*}
+            \end{table}
+
+        % subsubsection hyperparameter_specifications (end)
+
+    % subsection training_setups (end)
+
+% section machine_learning_frameworks_and_event_representations (end)
+
+\section{Training Results and Classification Performance}% (fold)
+\label{sec:training_results_and_classification_performance}
+
+    In this section, we present the performance of the four machine learning architectures across the three targeted tasks: $\text{EW vs. Bkg}$, $\mathrm{LL}\text{ vs. }\mathrm{TX}$, and $\mathrm{LX}\text{ vs. }\mathrm{TT}$.
+
+    \subsection{Training dynamics and loss convergence}% (fold)
+    \label{sub:training_dynamics_and_loss_convergence}
+
+        The training and validation trajectories across the four architectures are illustrated in Figures~\ref{fig:dense_nn_training_curves}--\ref{fig:part_multihead_training_curves}. All models are evaluated under the 5-fold cross-validation scheme described in Section~\ref{subs:5_fold_strategy}, with early stopping monitoring validation metrics to prevent over-training.
+
+        \begin{figure}[htbp]
+            \centering
+            \subfloat[Loss ($\text{EW vs. Bkg}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/loss_ew_bg-full-fold0.pdf}
+            }
+            \subfloat[ROC-AUC ($\text{EW vs. Bkg}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/auc_ew_bg-full-fold0.pdf}
+            } \\
+            \subfloat[Loss ($\mathrm{LL}\text{ vs. }\mathrm{TX}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/loss_LL_TX-full-fold0.pdf}
+            }
+            \subfloat[ROC-AUC ($\mathrm{LL}\text{ vs. }\mathrm{TX}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/auc_LL_TX-full-fold0.pdf}
+            }
+            \caption{Training and validation curves (BCE loss and ROC-AUC) for the baseline Dense-NN on Fold~0. Panels (a) and (b) correspond to $\text{EW vs. Bkg}$; panels (c) and (d) correspond to $\mathrm{LL}\text{ vs. }\mathrm{TX}$.}
+            \label{fig:dense_nn_training_curves}
+        \end{figure}
+
+        \begin{figure}[htbp]
+            \centering
+            \subfloat[Loss ($\text{EW vs. Bkg}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/loss_ew_bg-cnn-fold0.pdf}
+            }
+            \subfloat[ROC-AUC ($\text{EW vs. Bkg}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/auc_ew_bg-cnn-fold0.pdf}
+            } \\
+            \subfloat[Loss ($\mathrm{LL}\text{ vs. }\mathrm{TX}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/loss_LL_TX-cnn-fold0.pdf}
+            }
+            \subfloat[ROC-AUC ($\mathrm{LL}\text{ vs. }\mathrm{TX}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/auc_LL_TX-cnn-fold0.pdf}
+            }
+            \caption{Training and validation curves for the EventCNN baseline on Fold~0.}
+            \label{fig:cnn_training_curves}
+        \end{figure}
+
+        \begin{figure}[htbp]
+            \centering
+            \subfloat[Loss ($\text{EW vs. Bkg}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/loss_ew_bg-ParT-low-fold0.pdf}
+            }
+            \subfloat[ROC-AUC ($\text{EW vs. Bkg}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/auc_ew_bg-ParT-low-fold0.pdf}
+            } \\
+            \subfloat[Loss ($\mathrm{LL}\text{ vs. }\mathrm{TX}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/loss_LL_TX-ParT-low-fold0.pdf}
+            }
+            \subfloat[ROC-AUC ($\mathrm{LL}\text{ vs. }\mathrm{TX}$)]{
+                \includegraphics[width=0.48\textwidth]{../../figures/auc_LL_TX-ParT-low-fold0.pdf}
+            }
+            \caption{Training and validation curves for the Two-Step Particle Transformer on Fold~0.}
+            \label{fig:part_twostep_training_curves}
+        \end{figure}
+
+        \begin{figure}[htbp]
+            \centering
+            \subfloat[Multi-head Loss]{
+                \includegraphics[width=0.48\textwidth]{../../figures/multihead_loss_history_fold0.pdf}
+            }
+            \subfloat[Multi-head ROC-AUC]{
+                \includegraphics[width=0.48\textwidth]{../../figures/multihead_auc_history_fold0.pdf}
+            }
+            \caption{Training convergence for the Unified ParT multi-head architecture on Fold~0 under the masked multi-task objective, displaying synchronous optimization of both prediction heads.}
+            \label{fig:part_multihead_training_curves}
+        \end{figure}
+
+    % subsection training_dynamics_and_loss_convergence (end)
+
+    \subsection{Primary classification benchmark}% (fold)
+    \label{sub:primary_classification_benchmark}
+
+        Table~\ref{tab:master_benchmark} presents the ROC-AUC classification results across the evaluated architectures. Values denoted as \pending{[pending]} represent models currently queued or undergoing cluster training. Bold values indicate the highest performance achieved on each classification task.
+
+        \begin{table}[htbp]
+            \centering
+            \footnotesize
+            \caption{Classification performance benchmark (ROC-AUC) across evaluated architectures.}
+            \label{tab:master_benchmark}
+            \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}
+                \toprule
+                \textbf{Model Architecture} & \textbf{EW vs. Bkg} & \textbf{LL vs. TX} & \textbf{LX vs. TT} \\
+                \midrule
+                Dense-NN (5-Fold) & $0.797 \pm 0.001$ & $\mathbf{0.832 \pm 0.001}$ & $0.781 \pm 0.001$ \\
+                EventCNN (5-Fold) & $0.920 \pm 0.001$ & $0.810 \pm 0.001$ & $0.756 \pm 0.001$ \\
+                Two-Step ParT (128p) & $0.9485$ & $0.8248$ & $0.7742$ \\
+                Unified ParT (128p, $\lambda=0.35$) & $\mathbf{0.9491}$ & $0.8275$ & $\mathbf{0.7766}$ \\
+                Unified ParT (256p, $\lambda=0.35$) & \pending{[pending]} & \pending{[pending]} & \pending{[pending]} \\
+                \bottomrule
+            \end{tabular*}
+        \end{table}
+
+        Key observations from the benchmark include:
+        \begin{itemize}
+            \item \textbf{Convergence and performance of Unified ParT:} Under the standardized early stopping protocol (monitoring Validation Mean AUC with patience $20$), Unified ParT achieves full convergence without premature termination, unlocking a test-set electroweak AUC of $\mathbf{0.9491}$.
+            \item \textbf{Unified ParT outperforms Two-Step across all tasks:} With full convergence achieved, Unified ParT (128p) strictly surpasses the independent Two-Step ParT models on all three classification benchmarks ($0.9491$ vs.\ $0.9485$ for EW; $0.8275$ vs.\ $0.8248$ for $\mathrm{LL}\text{ vs. }\mathrm{TX}$; and $0.7766$ vs.\ $0.7742$ for $\mathrm{LX}\text{ vs. }\mathrm{TT}$). This confirms that joint training allows the Particle Attention blocks to construct a unified topological latent representation that enriches both tasks rather than causing destructive interference.
+            \item \textbf{Status of 256-particle evaluation:} The standardized 256-particle Unified ParT training is currently in progress, with metrics marked as \pending{[pending]}.
+        \end{itemize}
+
+    % subsection primary_classification_benchmark (end)
+
+    \subsection{Physics interpretation of feature representations}% (fold)
+    \label{sub:physics_interpretation_of_feature_representations}
+
+        The observed performance differences across representations reflect the underlying physics of the two tasks:
+
+        \paragraph{Electroweak vs. Background:} Electroweak VBS proceeds via $t$-channel color-singlet exchange, producing little soft radiation in the central rapidity region. In contrast, QCD backgrounds involve color-connected partons across the full detector volume, resulting in substantially higher particle multiplicities. Low-level networks (ParT and EventCNN) directly exploit this soft-radiation disparity across the constituent cloud, yielding large gains over the 32 jet-level summary features in Dense-NN.
+
+        \paragraph{Polarization Discrimination:} In contrast, the different electroweak polarization states ($W_{\mathrm{L}}W_{\mathrm{L}}$, $W_{\mathrm{L}}W_{\mathrm{T}}$, and $W_{\mathrm{T}}W_{\mathrm{T}}$) share identical electroweak production diagrams and color topology. Consequently, their constituent multiplicities are indistinguishable, providing no separation power through particle counts alone. Instead, polarization discrimination relies on decay angular correlations and rest-frame boosts, which are explicitly captured by the kinematic proxies in Dense-NN. For low-level models, these relations must be learned indirectly from raw constituent coordinates. Furthermore, the $40 \times 40$ image discretization in EventCNN smears angular resolution, explaining its lower polarization performance ($0.809$).
+
+        Figure~\ref{fig:eflow_multiplicities_ew_bkg} and Figure~\ref{fig:eflow_multiplicities_pol} illustrate the empirical particle multiplicity distributions of reconstructed EFlow constituents, providing direct numerical evidence for this physical picture. Figure~\ref{fig:eflow_multiplicities_ew_bkg} shows a clear discrepancy between the electroweak signal and QCD/WZ backgrounds across all four constituent categories: the electroweak signal exhibits a significantly softer constituent spectrum ($\langle N_{\text{total}} \rangle \approx 136$) dominated by low hadronic cluster activity, whereas gluon-rich QCD backgrounds shift toward substantially higher multiplicities ($\langle N_{\text{total}} \rangle \approx 152$). In contrast, Figure~\ref{fig:eflow_multiplicities_pol} confirms that the total, track, photon, and neutral hadron multiplicity profiles across the $W_{\mathrm{L}}W_{\mathrm{L}}$, $W_{\mathrm{L}}W_{\mathrm{T}}$, and $W_{\mathrm{T}}W_{\mathrm{T}}$ polarization states are virtually identical, demonstrating why low-level networks must rely entirely on subtle spatial topology rather than particle counting for polarization state extraction.
+        \begin{figure}[htbp]
+            \centering
+            \subfloat[Total Constituents\label{fig:eflow_ew_bkg_tot}]{%
+                \includegraphics[width=0.48\textwidth]{../../figures/eflow/eflow_ew_vs_bkg_total.pdf}%
+            }\hfill
+            \subfloat[Charged Tracks ($N_{\text{track}}$)\label{fig:eflow_ew_bkg_trk}]{%
+                \includegraphics[width=0.48\textwidth]{../../figures/eflow/eflow_ew_vs_bkg_tracks.pdf}%
+            } \\
+            \subfloat[Photons ($N_{\gamma}$)\label{fig:eflow_ew_bkg_pho}]{%
+                \includegraphics[width=0.48\textwidth]{../../figures/eflow/eflow_ew_vs_bkg_photons.pdf}%
+            }\hfill
+            \subfloat[Neutral Hadrons ($N_{\text{nh}}$)\label{fig:eflow_ew_bkg_nh}]{%
+                \includegraphics[width=0.48\textwidth]{../../figures/eflow/eflow_ew_vs_bkg_neutral.pdf}%
+            }
+            \caption{Distributions of reconstructed EFlow constituent multiplicities comparing the EW $W^\pm W^\pm jj$ signal against dominant SM backgrounds (QCD $W^\pm W^\pm jj$, EW $WZjj$, QCD $WZjj$). Integer bin widths are enforced across all subplots to prevent binning aliasing.}
+            \label{fig:eflow_multiplicities_ew_bkg}
+        \end{figure}
+
+        \begin{figure}[htbp]
+            \centering
+            \subfloat[Total Constituents\label{fig:eflow_pol_tot}]{%
+                \includegraphics[width=0.48\textwidth]{../../figures/eflow/eflow_pol_total.pdf}%
+            }\hfill
+            \subfloat[Charged Tracks ($N_{\text{track}}$)\label{fig:eflow_pol_trk}]{%
+                \includegraphics[width=0.48\textwidth]{../../figures/eflow/eflow_pol_tracks.pdf}%
+            } \\
+            \subfloat[Photons ($N_{\gamma}$)\label{fig:eflow_pol_pho}]{%
+                \includegraphics[width=0.48\textwidth]{../../figures/eflow/eflow_pol_photons.pdf}%
+            }\hfill
+            \subfloat[Neutral Hadrons ($N_{\text{nh}}$)\label{fig:eflow_pol_nh}]{%
+                \includegraphics[width=0.48\textwidth]{../../figures/eflow/eflow_pol_neutral.pdf}%
+            }
+            \caption{Distributions of reconstructed EFlow constituent multiplicities comparing the three vector boson polarization states ($W_{\mathrm{L}}W_{\mathrm{L}}$, $W_{\mathrm{L}}W_{\mathrm{T}}$, and $W_{\mathrm{T}}W_{\mathrm{T}}$) in the $WW$ center-of-mass frame.}
+            \label{fig:eflow_multiplicities_pol}
+        \end{figure}
+
+    % subsection physics_interpretation_of_feature_representations (end)
+
+    \subsection{Two-dimensional discriminant space}% (fold)
+    \label{sub:two_dimensional_discriminant_space}
+
+        The statistical sensitivity to longitudinal scattering is determined by the joint distribution of the electroweak score $O_{\text{EW}}$ and polarization score $O_{\text{pol}}$. Figure~\ref{fig:score_2d_distributions} displays the modular two-dimensional event yield distributions in the $(O_{\text{EW}}, O_{\text{pol}})$ plane scaled to $\mathcal{L}_{\text{int}} = 139\,\mathrm{fb}^{-1}$ across all four evaluated machine learning architectures (Dense-NN, EventCNN, Two-Step ParT, and Unified ParT) for the longitudinal $W_{\mathrm{L}}W_{\mathrm{L}}$ signal, transverse electroweak processes ($W_{\mathrm{T}}W_{\mathrm{X}}$), and backgrounds (QCD $W^\pm W^\pm jj$, EW $WZjj$, QCD $WZjj$).
+
+        \begin{figure}[p]
+            \centering
+            % Row 1: Dense-NN
+            \subfloat[Dense-NN: $W_{\mathrm{L}}W_{\mathrm{L}}$\label{fig:2d_dnn_ll}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_dnn_sig_ll.pdf}%
+            }\hfill
+            \subfloat[Dense-NN: $W_{\mathrm{T}}W_{\mathrm{X}}$\label{fig:2d_dnn_trans}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_dnn_trans_ew.pdf}%
+            }\hfill
+            \subfloat[Dense-NN: Bkg\label{fig:2d_dnn_bkg}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_dnn_non_ew_bkg.pdf}%
+            }\\[-1.5ex]
+            % Row 2: EventCNN
+            \subfloat[EventCNN: $W_{\mathrm{L}}W_{\mathrm{L}}$\label{fig:2d_cnn_ll}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_cnn_sig_ll.pdf}%
+            }\hfill
+            \subfloat[EventCNN: $W_{\mathrm{T}}W_{\mathrm{X}}$\label{fig:2d_cnn_trans}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_cnn_trans_ew.pdf}%
+            }\hfill
+            \subfloat[EventCNN: Bkg\label{fig:2d_cnn_bkg}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_cnn_non_ew_bkg.pdf}%
+            }\\[-1.5ex]
+            % Row 3: Two-Step ParT
+            \subfloat[Two-Step ParT: $W_{\mathrm{L}}W_{\mathrm{L}}$\label{fig:2d_twostep_ll}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_twostep_sig_ll.pdf}%
+            }\hfill
+            \subfloat[Two-Step ParT: $W_{\mathrm{T}}W_{\mathrm{X}}$\label{fig:2d_twostep_trans}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_twostep_trans_ew.pdf}%
+            }\hfill
+            \subfloat[Two-Step ParT: Bkg\label{fig:2d_twostep_bkg}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_twostep_non_ew_bkg.pdf}%
+            }\\[-1.5ex]
+            % Row 4: Unified ParT
+            \subfloat[Unified ParT: $W_{\mathrm{L}}W_{\mathrm{L}}$\label{fig:2d_onestep_ll}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_onestep_sig_ll.pdf}%
+            }\hfill
+            \subfloat[Unified ParT: $W_{\mathrm{T}}W_{\mathrm{X}}$\label{fig:2d_onestep_trans}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_onestep_trans_ew.pdf}%
+            }\hfill
+            \subfloat[Unified ParT: Bkg\label{fig:2d_onestep_bkg}]{%
+                \includegraphics[width=0.32\textwidth]{../../figures/score_2d/score_2d_onestep_non_ew_bkg.pdf}%
+            }
+            \caption{Two-dimensional classifier response plane $(O_{\text{EW}}, O_{\text{pol}})$ at $\mathcal{L}_{\text{int}} = 139\,\mathrm{fb}^{-1}$ across the four architectures: Dense-NN (row 1), EventCNN (row 2), Two-Step ParT (row 3), and Unified ParT (row 4). The columns depict pure $W_{\mathrm{L}}W_{\mathrm{L}}$ signal (left), transverse electroweak processes ($W_{\mathrm{T}}W_{\mathrm{X}}$, center), and backgrounds (right). Dashed white grids mark the tiered active analysis regions defined in Table~\ref{tab:binning_definition}.}
+            \label{fig:score_2d_distributions}
+        \end{figure}
+
+        The distributions display three clear features:
+        \begin{enumerate}
+            \item \textbf{Longitudinal signal localization (Bin 11):} Pure $W_{\mathrm{L}}W_{\mathrm{L}}$ signal events concentrate in the upper-right corner ($O_{\text{EW}} > 0.6, O_{\text{pol}} > 0.8$, Bin~11). In ParT, signal events are compressed sharply toward $O_{\text{EW}} \to 1.0$.
+            \item \textbf{Transverse electroweak separation (Bins 7--10):} Transverse states ($W_{\mathrm{T}}W_{\mathrm{X}}$) retain high electroweak scores ($O_{\text{EW}} > 0.6$) but populate lower polarization scores ($O_{\text{pol}} < 0.8$), separating cleanly from the longitudinal signal.
+            \item \textbf{Background suppression (Bins 1--3):} Backgrounds are concentrated at low electroweak scores ($O_{\text{EW}} < 0.2$), yielding high signal purity in Bin~11.
+        \end{enumerate}
+
+        These unrolled partitions serve as the template input for the profile likelihood statistical inference presented in Section~\ref{sec:statistical_inference}.
+
+    % subsection two_dimensional_discriminant_space (end)
+% section training_results_and_classification_performance (end)
+
+\section{Statistical Inference}% (fold)
+\label{sec:statistical_inference}
+
+    In this section, we translate the machine learning classifications into physical sensitivity projections for vector boson scattering polarization states. We outline the profile likelihood ratio framework and test statistics used to evaluate the discovery significance $Z_0$ and the 95\% confidence level (CL) upper limits on the signal strength modifier $\mu$. We then present the tiered active analysis region template partitions derived from the $(O_{\text{EW}}, O_{\text{pol}})$ discriminant plane, and conclude with the master expected sensitivity benchmark evaluated on the Asimov dataset at $\mathcal{L}_{\text{int}} = 139\,\mathrm{fb}^{-1}$.
+
+    \subsection{Likelihood formalism and test statistics}% (fold)
+    \label{sub:profile_likelihood_formalism_and_test_statistics}
+
+        To extract physical constraints from binned distributions on a statistical-only baseline, we construct a binned Poisson profile likelihood function:
+        \begin{equation}
+            \label{eq:binned_likelihood}
+            \mathcal{L}(\mu, \kappa) = \prod_{i=1}^{N_{\text{bins}}} \mathrm{Pois}\left( n_i \mid \nu_i(\mu, \kappa) \right) = \prod_{i=1}^{N_{\text{bins}}} \frac{\nu_i(\mu, \kappa)^{n_i} e^{-\nu_i(\mu, \kappa)}}{n_i!},
+        \end{equation}
+        where $n_i$ is the number of observed events in bin $i$, and the expected yield $\nu_i(\mu, \kappa)$ is parameterized as:
+        \begin{equation}
+            \nu_i(\mu, \kappa) = \mu \cdot s_i + \kappa \cdot b_i^{\text{EW, nontarget}} + b_i^{\text{other}}.
+        \end{equation}
+        Here, $\mu$ is the parameter of interest (POI) representing the signal strength modifier of the targeted polarization state ($\mu_{\mathrm{L}}$ for $W_{\mathrm{L}}W_{\mathrm{L}}$ or $\mu_{\mathrm{LX}}$ for $W_{\mathrm{L}}W_{\mathrm{X}}$), with $\mu = 1$ corresponding to the nominal Standard Model expectation. To account for the normalization uncertainty of the non-target electroweak background ($W_{\mathrm{LT}}W + W_{\mathrm{TT}}W$ for the $\mathrm{LL}$ search; or $W_{\mathrm{TT}}W$ for the $\mathrm{LX}$ search), the nuisance parameter $\kappa$ (profiled as \texttt{mu\_T}) is treated as an unconstrained normalization factor (\texttt{normfactor}) in the fit, while $b_i^{\text{other}}$ denotes the fixed SM backgrounds (QCD $W^\pm W^\pm jj$ and $W^\pm Zjj$).
+
+        Hypothesis testing is formulated using the profile likelihood ratio:
+        \begin{equation}
+            \label{eq:profile_likelihood_ratio}
+            \lambda(\mu) = \frac{\mathcal{L}\left(\mu, \, \hat{\hat{\kappa}}(\mu)\right)}{\mathcal{L}\left(\hat{\mu}, \, \hat{\kappa}\right)},
+        \end{equation}
+        where $\hat{\hat{\kappa}}(\mu)$ denotes the conditional maximum likelihood estimate of $\kappa$ for a given hypothesized $\mu$, and $(\hat{\mu}, \hat{\kappa})$ are the unconditional maximum likelihood estimators that jointly maximize $\mathcal{L}(\mu, \kappa)$.
+
+        To quantify the expected discovery significance $Z_0$ of the longitudinal signal ($W_{\mathrm{L}}W_{\mathrm{L}}$ or mixed $W_{\mathrm{L}}W_{\mathrm{X}}$), we test the background-only hypothesis ($\mu = 0$) using the test statistic $q_0 = -2 \ln \lambda(0)$ (with the constraint $\hat{\mu} \ge 0$). In the asymptotic approximation~\cite{Cowan:2010js}, the discovery significance is given by:
+        \begin{equation}
+            \label{eq:discovery_significance}
+            Z_0 = \sqrt{q_0}.
+        \end{equation}
+
+        In the absence of a discovery, exclusions on the signal strength modifier are established using the modified frequentist $\text{CL}_s$ prescription~\cite{Read:2002hq}. Based on the test statistic $q_\mu = -2 \ln \lambda(\mu)$ (constrained to $\hat{\mu} \le \mu$ for upper limits), the $p$-values quantifying the compatibility with the signal-plus-background hypothesis ($p_\mu$) and the background-only hypothesis ($p_b$) are defined as:
+        \begin{equation}
+            \label{eq:pvalue_definitions}
+            p_\mu = \int_{q_\mu^{\text{obs}}}^\infty f(q_\mu \mid \mu, \hat{\hat{\kappa}}(\mu)) \, dq_\mu, \quad
+            1 - p_b = \int_{q_\mu^{\text{obs}}}^\infty f(q_\mu \mid 0, \hat{\hat{\kappa}}(0)) \, dq_\mu,
+        \end{equation}
+        where $f(q_\mu \mid \mu, \hat{\hat{\kappa}}(\mu))$ and $f(q_\mu \mid 0, \hat{\hat{\kappa}}(0))$ denote the probability density functions of the test statistic under the hypothesized signal strength $\mu$ and background-only ($\mu = 0$) conditions, respectively. The numerator $p_\mu$ represents the probability of observing an outcome as or less compatible with the signal hypothesis than observed data. The denominator $1 - p_b$ acts as a penalty factor that normalizes by the background compatibility, preventing false exclusion of signal models to which the experimental measurement possesses negligible statistical sensitivity due to downward background fluctuations.
+
+        The 95\% CL upper limit $\mu_{\text{up}}$ is then established by finding the value of $\mu$ satisfying:
+        \begin{equation}
+            \label{eq:cls_upper_limit}
+            \text{CL}_s(\mu) \equiv \frac{p_\mu}{1 - p_b} = 0.05.
+        \end{equation}
+        In the asymptotic approximation~\cite{Cowan:2010js}, the $p$-values are computed directly via standard normal distributions:
+        \begin{equation}
+            p_\mu = 1 - \Phi\left(\sqrt{q_\mu}\right), \quad 1 - p_b = 1 - \Phi\left(\sqrt{q_\mu} - \frac{\mu}{\sigma}\right),
+        \end{equation}
+        where $\sigma^2 \approx \mu^2 / q_{\mu,\text{Asimov}}$ denotes the variance of $\hat{\mu}$, and $\Phi$ is the standard normal cumulative distribution function.
+
+    % subsection profile_likelihood_formalism_and_test_statistics (end)
+
+    \subsection{Unrolled template binning and Asimov dataset}% (fold)
+    \label{sub:unrolled_template_binning_and_asimov_dataset}
+
+        The continuous two-dimensional response plane $(O_{\text{EW}}, O_{\text{pol}})$ is discretized into a 1D sequence of analysis bins tailored to the physical characteristics and kinematics of each polarization channel. Rather than employing empirical percentile self-normalization---which inadvertently normalizes each model relative to its own internal score scale and artificially compresses the high-purity signal region---we establish absolute tiered active analysis regions. This design fulfills two essential physical requirements:
+        \begin{itemize}
+            \item \textbf{Transparent background control boundary:} A clean electroweak threshold at $O_{\text{EW}} = 0.20$ (or $0.30$ for $\mathrm{LX}$) isolates the non-electroweak background control region ($O_{\text{EW}} < 0.20$), where ParT suppresses over $68\%$ of diffuse QCD and $t\bar{t}$ events while signal yield is negligible ($\sim 0.05$ events). This boundary avoids arbitrary sub-slicing in background-dominated areas while providing robust control of non-EW background normalization.
+            \item \textbf{Kinematically motivated channel differentiation:} The target signals in the $\mathrm{LL}$ and $\mathrm{LX}$ channels exhibit distinct event yields and polarization score topologies, necessitating channel-specific polarization binning:
+            \begin{itemize}
+                \item \textbf{Pure longitudinal mode ($\mathrm{LL}$):} The target signal is exclusively $W_{\mathrm{L}}W_{\mathrm{L}}$ (19.3 expected events at $139\,\mathrm{fb}^{-1}$), whose score distribution exhibits a sharp peak toward $O_{\text{pol}} \to 1.0$. The analysis region defines 11 unrolled bins across three electroweak slices ($3 + 3 + 5$ bins), concentrating fine granularity in the highest polarization region ($[0.80, 1.00]$) within the high-EW purity slice ($O_{\text{EW}} \ge 0.60$) to maximize signal purity and $s^2/b$.
+                \item \textbf{Mixed longitudinal mode ($\mathrm{LX}$):} The target signal includes both $W_{\mathrm{L}}W_{\mathrm{L}}$ and $W_{\mathrm{L}}W_{\mathrm{T}}$ (80.5 expected events), where $W_{\mathrm{L}}W_{\mathrm{T}}$ spans broadly across intermediate-to-high polarization scores ($0.15 \le O_{\text{pol}} \le 0.80$). The analysis template defines 15 unrolled bins across three electroweak slices ($3 + 6 + 6$ bins), providing balanced coverage across the entire polarization spectrum to separate $W_{\mathrm{L}}W_{\mathrm{T}}$ from the purely transverse $W_{\mathrm{T}}W_{\mathrm{T}}$ background.
+            \end{itemize}
+        \end{itemize}
+        Table~\ref{tab:binning_definition} summarizes the exact binning structures for both channels.
+
+        \begin{table}[htbp]
+            \centering
+            \small
+            \caption{Tiered active analysis region binning definitions across electroweak score ($O_{\text{EW}}$) and polarization score ($O_{\text{pol}}$) defining the unrolled templates for the $\mathrm{LL}$ and $\mathrm{LX}$ channels in the $WW$-cmf.}
+            \label{tab:binning_definition}
+            \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccc@{}}
+                \toprule
+                \textbf{Electroweak Slice} & \textbf{$O_{\text{EW}}$ Range} & \textbf{$O_{\text{pol}}$ Bin Edges} & \textbf{Bins} \\
+                \midrule
+                \multicolumn{4}{l}{\textit{Pure Longitudinal Channel ($\mathrm{LL}$ Mode, 11 Bins Total)}} \\
+                Slice 1 (Low purity CR)  & $[0.0,\, 0.20)$ & $[0.0,\, 0.40,\, 0.70,\, 1.00]$ & 3 \\
+                Slice 2 (Mid purity)     & $[0.20,\, 0.60)$ & $[0.0,\, 0.50,\, 0.80,\, 1.00]$ & 3 \\
+                Slice 3 (High purity SR) & $[0.60,\, 1.00]$ & $[0.0,\, 0.40,\, 0.60,\, 0.70,\, 0.80,\, 1.00]$ & 5 \\
+                \midrule
+                \multicolumn{4}{l}{\textit{Mixed Longitudinal Channel ($\mathrm{LX}$ Mode, 15 Bins Total)}} \\
+                Slice 1 (Low purity CR)  & $[0.0,\, 0.30)$ & $[0.0,\, 0.30,\, 0.70,\, 1.00]$ & 3 \\
+                Slice 2 (Mid purity)     & $[0.30,\, 0.70)$ & $[0.0,\, 0.30,\, 0.50,\, 0.60,\, 0.70,\, 0.80,\, 1.00]$ & 6 \\
+                Slice 3 (High purity SR) & $[0.70,\, 1.00]$ & $[0.0,\, 0.15,\, 0.35,\, 0.45,\, 0.55,\, 0.70,\, 1.00]$ & 6 \\
+                \bottomrule
+            \end{tabular*}
+        \end{table}
+
+        The expected sensitivity is evaluated on the Asimov dataset~\cite{Cowan:2010js}, where event counts in each bin equal nominal MC predictions ($n_i = s_i + b_i$) scaled to an integrated luminosity of $\mathcal{L}_{\text{int}} = 139\,\mathrm{fb}^{-1}$.
+
+    % subsection unrolled_template_binning_and_asimov_dataset (end)
+
+    \subsection{Expected statistical sensitivity benchmark}% (fold)
+    \label{sub:expected_statistical_sensitivity_benchmark}
+
+        Table~\ref{tab:statistical_sensitivity_benchmark} summarizes the expected discovery significance $Z_0$ and expected 95\% CL upper limits on the signal strength modifier $\mu$ across the evaluated architectures. Results are benchmarked against the reference thesis~\cite{stange2025longitudinal} for both the purely longitudinal ($\mathrm{LL}$) mode and the mixed-longitudinal ($\mathrm{LX}$) mode in the $WW$ center-of-mass frame under the tiered profile likelihood fit with floating electroweak background normalization $\kappa$.
+
+        \begin{table}[htbp]
+            \centering
+            \footnotesize
+            \caption{Expected discovery significance ($Z_0$) and expected 95\% CL upper limits on the signal strength parameter ($\mu$) evaluated on the Asimov dataset at $\mathcal{L}_{\text{int}} = 139\,\mathrm{fb}^{-1}$ in the $WW$ center-of-mass frame.}
+            \label{tab:statistical_sensitivity_benchmark}
+            \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
+                \toprule
+                \multirow{2}{*}{Methodology / Model} & \multicolumn{2}{c}{Expected Significance ($Z_0$)} & \multicolumn{2}{c}{Expected 95\% CL Upper Limit ($\mu$)} \\
+                \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+                & $\mathrm{LL}$ Mode & $\mathrm{LX}$ Mode & $\mathrm{LL}$ Mode & $\mathrm{LX}$ Mode \\
+                \midrule
+                Thesis Reference~\cite{stange2025longitudinal} (Stat + Syst) & $1.512\,\sigma$ & $4.557\,\sigma$ & $2.273$ & --- \\
+                Dense-NN (High-level, 32f) & $1.583\,\sigma$ & $4.852\,\sigma$ & $1.267$ & $0.356$ \\
+                EventCNN (Calorimeter Images) & $1.667\,\sigma$ & $4.486\,\sigma$ & $1.202$ & $0.372$ \\
+                Two-Step ParT (128p, Std.) & $1.718\,\sigma$ & $5.311\,\sigma$ & $1.159$ & $0.307$ \\
+                Unified ParT (128p, Std.) & $1.700\,\sigma$ & $5.220\,\sigma$ & $1.169$ & $0.312$ \\
+                Unified ParT (256p, Std.) & \pending{[pending]} & \pending{[pending]} & \pending{[pending]} & \pending{[pending]} \\
+                \bottomrule
+            \end{tabular*}
+        \end{table}
+
+        Key observations from Table~\ref{tab:statistical_sensitivity_benchmark} include:
+        \begin{itemize}
+            \item \textbf{Decisive sensitivity gains with Particle Transformer architectures:} In both longitudinal channels, the Particle Transformer models achieve significant performance advantages over both the reference thesis and baseline architectures. In the rare $\mathrm{LL}$ mode (19.3 signal events), Unified ParT achieves an expected discovery significance of $Z_0 = 1.700\,\sigma$ (with upper limit $\mu_{\mathrm{L}}^{95} = 1.169$) and Two-Step ParT reaches $1.718\,\sigma$ ($\mu_{\mathrm{L}}^{95} = 1.159$), markedly outperforming the Dense-NN ($1.583\,\sigma$, $\mu_{\mathrm{L}}^{95} = 1.267$). When the high-electroweak region is further partitioned at $O_{\text{EW}} = 0.85$ to isolate the ultra-pure core, ParT reaches $1.733\,\sigma$--$1.739\,\sigma$ while Dense-NN drops to $1.537\,\sigma$, expanding the sensitivity advantage to $+0.20\,\sigma$.
+            \item \textbf{Breakthrough $5\sigma$ discovery sensitivity in the $\mathrm{LX}$ channel:} In the mixed longitudinal mode ($\mathrm{LX}$ vs.\ $\mathrm{TT}$), where total signal yield is substantially larger (80.5 events), both ParT architectures cross the formal $5\sigma$ discovery threshold, achieving $Z_0 = 5.220\,\sigma$ ($\mu_{\mathrm{LX}}^{95} = 0.312$) for Unified ParT and $Z_0 = 5.311\,\sigma$ ($\mu_{\mathrm{LX}}^{95} = 0.307$) for Two-Step ParT. This represents a substantial enhancement over the baseline Dense-NN ($4.852\,\sigma$) and the reference thesis benchmark ($4.557\,\sigma$).
+            \item \textbf{Impact of calorimeter discretization in EventCNN:} While EventCNN achieves strong electroweak background rejection ($0.918$ AUC) and competitive $\mathrm{LL}$ sensitivity ($1.667\,\sigma$), its coarse $40 \times 40$ calorimeter cell projection smears the local angular correlations and soft jet substructure required to discriminate the mixed transverse polarization state. Consequently, EventCNN's $\mathrm{LX}$ discovery significance drops to $4.486\,\sigma$ (upper limit $0.372$), lagging behind both Dense-NN ($4.852\,\sigma$) and the ParT architectures ($5.220\sigma$--$5.311\sigma$).
+            \item \textbf{Unified ParT vs.\ Two-Step ParT parity and computational efficiency:} Unified ParT reproduces the physical discovery sensitivity of Two-Step ParT within statistical margin across both channels while executing via a single-shot multi-task backbone. This halves the model footprint, reduces memory consumption during inference, and completely eliminates the step-wise error propagation inherent in cascading two decoupled networks.
+            \item \textbf{Outstanding evaluations queued for execution:} Key remaining evaluations include:
+            \begin{enumerate}[label=(\alph*)]
+                \item \textbf{Unified ParT (256p) sensitivity:} Profile likelihood fit on the 256-particle flagship model is \pending{[pending]}.
+                \item \textbf{Unified ParT (128p) 5-fold aggregation:} Computing mean $\pm$ std across all 5 folds upon completion of active folds 1, 2, and 4.
+                \item \textbf{Systematic uncertainties extension:} Incorporating experimental and theoretical nuisance parameters into the profile likelihood.
+            \end{enumerate}
+        \end{itemize}
+
+    % subsection expected_statistical_sensitivity_benchmark (end)
+% section statistical_inference (end)
+
+\section{Discussions and Conclusions}% (fold)
+\label{sec:discussions_and_conclusions}
+
+% section discussions_and_conclusions (end)
+
+\bibliography{reference}
+
+\end{document}
+

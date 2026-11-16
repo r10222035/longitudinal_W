@@ -1,0 +1,427 @@
+%!TEX program = xelatex
+%!TEX options=--shell-escape
+\documentclass[12pt]{article}
+
+\usepackage[scheme=plain]{ctex}
+\usepackage{fontspec}
+\usepackage[margin=1in]{geometry}
+
+\usepackage[dvipsnames]{xcolor}
+\usepackage[many]{tcolorbox}
+\usepackage{fancyvrb}
+\fvset{xleftmargin=2em, fontsize=\small}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{physics}
+
+\newcommand*{\dif}{\mathop{}\!\mathrm{d}}
+\newcommand*{\euler}{\mathrm{e}}
+\newcommand*{\imagi}{\mathrm{i}}
+\renewcommand{\vec}[1]{\boldsymbol{\mathbf{#1}}}
+
+\usepackage{caption}
+\usepackage{multirow}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{float}
+\usepackage{enumitem}
+
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=blue,
+    urlcolor=blue,
+    citecolor=blue,
+}
+
+\usepackage{indentfirst}
+\setlength{\parindent}{2em}
+\linespread{1.2}
+
+\title{\textbf{Notes: ATLAS $W^+W^-$ Analysis}}
+\author{Feng-Yang Hsieh}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Physical Processes}% (fold)
+\label{sec:physical_processes}
+
+	The target signal process is $pp \to W^+ W^- jj \to e^\pm \mu^\mp \nu\nu jj$, focusing on different-flavor leptons ($e\mu$) to suppress Drell--Yan production. 
+
+	Table~\ref{tab:processes_summary} summarizes the electroweak signal and background processes along with their yields in the Signal Region (Table~2 of Ref.~\cite{ATLAS:2024opposite_sign}).
+
+	\begin{table}[htbp]
+		\centering
+		\small
+		\caption{Summary of physical processes in the ATLAS $W^+W^-$ analysis.}
+		\label{tab:processes_summary}
+		\begin{tabular}{lccc}
+		\toprule
+		Process & 2-Jet & 3-Jet & SR Fraction \\
+		\midrule
+		EW $W^+W^-jj$ (Signal)            & $158 \pm 27$   & $54 \pm 13$    & $3.0\%$ \\
+		\midrule
+		$t\bar{t}$                        & $2394 \pm 194$ & $1625 \pm 125$ & $56.1\%$ \\
+		Strong $W^+W^-jj$ (QCD)           & $1214 \pm 256$ & $514 \pm 121$  & $24.1\%$ \\
+		Single Top ($Wt$)                 & $491 \pm 34$   & $225 \pm 21$   & $10.0\%$ \\
+		$Z/\gamma^* + \text{jets}$  & $216 \pm 62$   & $65 \pm 25$    & $3.9\%$ \\
+		Multiboson         & $101 \pm 5$    & $42 \pm 3$     & $2.0\%$ \\
+		$W+\text{jets}$     & $37 \pm 97$    & $19 \pm 48$    & $0.8\%$ \\
+		\midrule
+		Total SM Prediction               & $4610 \pm 77$  & $2546 \pm 48$  & $100\%$ \\
+		Data ($140~\mathrm{fb}^{-1}$)     & 4610           & 2533           & --- \\
+		\bottomrule
+		\end{tabular}
+	\end{table}
+
+	\subsection{Key Physical Mechanisms}% (fold)
+	\label{sub:key_mechanisms}
+
+	\begin{itemize}[leftmargin=1.5em]
+		\item \textbf{Electroweak Signal ($\text{EW } W^+W^-jj$, $\sim 3.0\%$):} Pure electroweak production at $\mathcal{O}(\alpha_{\text{EW}}^6)$ via vector boson scattering (VBS). Observed significance is $7.1\sigma$ ($6.2\sigma$ expected), with measured fiducial cross section $2.65^{+0.49}_{-0.46}~\mathrm{fb}$ (theory: $2.20^{+0.14}_{-0.13}~\mathrm{fb}$). Roughly $11\%$ of selected signal events originate from cascade $W \to \tau\nu \to (e/\mu)\nu\bar{\nu}\nu$ decays.
+		\item \textbf{Top-Quark Backgrounds ($\sim 66.1\%$):} Comprises $t\bar{t}$ (56.1\%) and single top $Wt$ (10.0\%). Both feature real $t \to Wb \to \ell \nu b$ decays .
+		\item \textbf{Strong $W^+W^-jj$ ($\sim 24.1\%$):} Irreducible QCD background with light tagging jets.
+		\item \textbf{On-Shell Higgs Suppression:} Resonant $H \to WW^*$ events are completely rejected by requiring $m_{e\mu} > 80~\mathrm{GeV}$.
+		\item \textbf{Drell--Yan Suppression:} Requiring $e^\pm \mu^\mp$ different-flavor leptons combined with $E_{\text{T}}^{\text{miss}} > 15~\mathrm{GeV}$ eliminates fake missing energy, suppressing Drell--Yan to $\sim 3.9\%$.
+	\end{itemize}
+	% subsection key_mechanisms (end)
+
+% section physical_processes (end)
+
+\section{Signal Region Selection}% (fold)
+\label{sec:signal_region_selection}
+
+	Table~\ref{tab:selection_matrix} summarizes the kinematic requirements defining the Signal Region (SR). The Top Control Region (Top CR) uses identical cuts, with the sole exception that at least one of the two leading jets must be $b$-tagged.
+
+	\begin{table}[!htbp]
+		\centering
+		\small
+		\caption{Selection criteria defining the Signal Region.}
+		\label{tab:selection_matrix}
+		\begin{tabularx}{0.95\textwidth}{p{4.5cm} X}
+		\toprule
+		Cut Parameter & Signal Region \\
+		\midrule
+		Leptons & Exactly $1e$ and $1\mu$, opposite charge ($e^\pm \mu^\mp$) \\
+		Lepton $p_{\text{T}}$ & $p_{\text{T}} > 27~\mathrm{GeV}$ (both leptons) \\
+		Lepton $|\eta|$ & $|\eta| < 2.47$ ($e$, excl. crack $1.37\text{--}1.52$), $|\eta| < 2.5$ ($\mu$) \\
+		3rd Lepton Veto & Veto additional lepton with $p_{\text{T}} > 10~\mathrm{GeV}$ \\
+		Dilepton Mass & $m_{e\mu} > 80~\mathrm{GeV}$ (Higgs veto) \\
+		Missing Energy & $E_{\text{T}}^{\text{miss}} > 15~\mathrm{GeV}$ (Drell--Yan veto) \\
+		Jet Multiplicity & Exactly 2 or 3 jets ($p_{\text{T}} > 25~\mathrm{GeV}, |\eta| < 4.5$) \\
+		$b$-Jet Requirement & 0 $b$-jets with $p_{\text{T}} > 20~\mathrm{GeV}$ and $|\eta| < 2.5$ (DL1r 85\% WP veto) \\
+		Lepton Centrality & $\zeta > 0.5$ (Eq.~\eqref{eq:zeta}) \\
+		\bottomrule
+		\end{tabularx}
+	\end{table}
+
+	\paragraph{Lepton Centrality ($\zeta$):}
+	Measures how deeply the leptons are sandwiched between the two leading forward jets:
+	\begin{equation}
+	\label{eq:zeta}
+		\zeta \equiv \min\left( \min(\eta_{\ell 1}, \eta_{\ell 2}) - \min(\eta_{j 1}, \eta_{j 2}),\quad \max(\eta_{j 1}, \eta_{j 2}) - \max(\eta_{\ell 1}, \eta_{\ell 2}) \right).
+	\end{equation}
+	The two terms represent the backward and forward margins between the leptons and tagging jets. The requirement $\zeta > 0.5$ guarantees that both leptons are positioned geometrically inside the jet rapidity gap with at least a 0.5-unit margin, isolating the central VBS decay topology and rejecting top and QCD backgrounds.
+
+% section signal_region_selection (end)
+
+\section{Neural Network Discriminant}% (fold)
+\label{sec:neural_network_discriminant}
+
+	To extract the electroweak $W^+W^-jj$ signal from the dominant backgrounds (top-quark and strong $W^+W^-jj$ production), a multivariate discriminant based on a deep neural network (DNN) is employed (Section~5 of Ref.~\cite{ATLAS:2024opposite_sign}). The originally implemented via TMVA interfaced with Keras as detailed in the analysis Ph.D.~thesis by C.~Roland~\cite{Roland:2023opposite_sign}.
+
+	\subsection{Network Architecture and Hyperparameters}% (fold)
+	\label{sub:network_architecture}
+
+		The analysis deploys two distinct, independently trained feed-forward multi-layer perceptrons (MLP) for events with exactly two jets ($n_{\text{jets}} = 2$) and exactly three jets ($n_{\text{jets}} = 3$). Both networks share an identical two-hidden-layer topology. Table~\ref{tab:nn_hyperparameters} summarizes the architecture and training hyperparameters.
+
+		\begin{table}[htbp]
+			\centering
+			\small
+			\caption{Hyperparameter and architectural configuration of the neural network discriminants~\cite{Roland:2023opposite_sign}.}
+			\label{tab:nn_hyperparameters}
+			\begin{tabularx}{0.9\textwidth}{l X}
+			\toprule
+			Hyperparameter & Specification / Setting \\
+			\midrule
+			Network Type & Fully-connected Feed-forward MLP \\
+			Hidden Layers & 2 hidden layers (Layer 1: 108 nodes, Layer 2: 60 nodes) \\
+			Output Layer & 2 nodes (Signal vs Background softmax probability) \\
+			Hidden Activation & Rectified Linear Unit (ReLU: $f(x) = \max(0, x)$) \\
+			Output Activation & Softmax: $y_s = e^{x_s} / (e^{x_s} + e^{x_b}) \in [0, 1]$ \\
+			Loss Function & Binary Cross-Entropy \\
+			Optimizer & Mini-batch Gradient Descent / Adam ($\eta = 0.001$) \\
+			Batch Size & 32 \\
+			Epochs & Maximum 1000 with early stopping at minimum validation loss \\
+			Regularization & Dropout with rate $p = 0.1$ applied to both hidden layers \\
+			\bottomrule
+			\end{tabularx}
+		\end{table}
+	% subsection network_architecture (end)
+
+	\subsection{Input Observables and Formulations}% (fold)
+	\label{sub:input_observables}
+
+		The feature space consists of 8 observables for the 2-jet category and 10 observables for the 3-jet category:
+		\begin{itemize}[leftmargin=1.5em]
+			\item \textbf{2-Jet Category:}
+			\begin{enumerate}
+				\item $p_{\text{T}}^{j1}$: Transverse momentum of the leading tagging jet.
+				\item $p_{\text{T}}^{j2}$: Transverse momentum of the subleading tagging jet.
+				\item $m_{e\mu}$: Invariant mass of the opposite-flavor dilepton pair ($e^\pm \mu^\mp$).
+				\item $\zeta$: Lepton centrality relative to the two leading jets (Eq.~\eqref{eq:zeta}).
+				\item $E_{\text{T}}^{\text{miss}}\text{ significance}$: Reconstructed as $|\vec{p}_{\text{T}}^{\text{miss}}| / \sqrt{\sigma_{\text{L}}^2 (1 - \rho_{\text{LT}}^2)}$, where $\sigma_{\text{L}}$ is the directional variance longitudinal to $\vec{p}_{\text{T}}^{\text{miss}}$ and $\rho_{\text{LT}}$ is the longitudinal-transverse correlation coefficient.
+				\item $\Delta\eta_{jj}$: Pseudorapidity separation between the two leading jets, $|\eta_{j1} - \eta_{j2}|$.
+				\item $\Delta\phi_{jj}$: Azimuthal opening angle between the two leading jets.
+				\item $m_{e\mu jj}$: Total four-body invariant mass formed by the two leptons and the two leading jets.
+			\end{enumerate}
+			\item \textbf{3-Jet Category ($10$ features):} Includes all 8 observables above, supplemented with:
+			\begin{enumerate}[resume]
+				\item $p_{\text{T}}^{j3}$: Transverse momentum of the third-leading jet.
+				\item $\zeta_3$: Centrality of the third jet relative to the two leading tagging jets, defined by:
+				\begin{equation}
+				\label{eq:zeta3}
+					\zeta_3 \equiv \left| y_{j3} - \frac{1}{2} \frac{y_{j1} + y_{j2}}{y_{j1} - y_{j2}} \right|,
+				\end{equation}
+				where $y_{j1}, y_{j2}, y_{j3}$ denote the rapidities of the three leading jets ordered in $p_{\text{T}}$. In VBS events, third jets frequently originate from gluon radiation off one of the forward tagging quarks, clustering $\zeta_3$ towards characteristic values distinct from gluon-gluon or $t\bar{t}$ initial-state radiation.
+			\end{enumerate}
+		\end{itemize}
+
+		\paragraph{Omission of $m_{jj}$:}
+		Although the dijet invariant mass $m_{jj} = \sqrt{(p_{j1} + p_{j2})^2}$ is the standard canonical benchmark for vector boson scattering, it is intentionally excluded from the input feature vector. Because $m_{jj}$ is largely redundant with $(p_{\text{T}}^{j1}, p_{\text{T}}^{j2}, \Delta\eta_{jj}, \Delta\phi_{jj})$, the network implicitly learns the $m_{jj}$ boundary. Reserving $m_{jj}$ outside the network prevents artificial sculpting of the dijet mass spectrum and allows an unbiased selection on $m_{jj} > 500~\mathrm{GeV}$ for the particle-level fiducial cross section definition.
+	% subsection input_observables (end)
+
+	\subsection{Training Strategy and Baseline Performance}% (fold)
+	\label{sub:training_strategy}
+
+		\begin{itemize}[leftmargin=1.5em]
+			\item \textbf{Sample Composition:} The neural networks are trained exclusively to distinguish EW $W^+W^-jj$ signal from the two dominant backgrounds: Top-quark production ($t\bar{t}$ and single top $Wt$, representing $\sim 66\%$ of the SR) and Strong QCD $W^+W^-jj$ ($\sim 24\%$). Subdominant processes ($Z$+jets, $W$+jets, multibosons) contribute negligibly ($< 10\%$) and do not enter training.
+			\item \textbf{Dataset Partitioning:} Available simulated Monte Carlo events passing the baseline selection are partitioned into 50\% training and 50\% testing/validation components. In high-energy physics, maintaining a large 50\% validation split ensures that the resulting continuous binned template distributions have sufficient statistical precision for downstream profile likelihood fits without spiky statistical fluctuations.
+			\item \textbf{Target AUC Benchmarks:} Evaluated on the independent test sample, the trained discriminants achieve:
+			\begin{align}
+				\text{AUC}_{n_{\text{jets}} = 2} &= \mathbf{0.9266}, \\
+				\text{AUC}_{n_{\text{jets}} = 3} &= \mathbf{0.9071}.
+			\end{align}
+			These values represent the definitive Standard Model baseline against which modern graph neural networks (e.g., Particle Transformer / ParT) can be benchmarked.
+		\end{itemize}
+	% subsection training_strategy (end)
+
+% section neural_network_discriminant (end)
+
+\section{MadGraph5 Simulation Cards}% (fold)
+\label{sec:madgraph5_simulation_cards}
+
+	This section provides MadGraph5 generation cards for the three primary processes under study: EW $W^+W^-jj$ (inclusive and polarized), $t\bar{t}$ dilepton, and Strong $W^+W^-jj$. Generator-level cuts are kept loose ($p_{\text{T}}^{j} > 15~\mathrm{GeV}$, $p_{\text{T}}^{\ell} > 20~\mathrm{GeV}$, $E_{\text{T}}^{\text{miss}} > 10~\mathrm{GeV}$) to avoid clipping phase space before showering.
+
+	\subsection{Baseline Unpolarized Modes}% (fold)
+	\label{sub:baseline_unpolarized_modes}
+
+	\paragraph{Card 1: EW $W^+W^-jj$ Inclusive}
+\begin{Verbatim}
+generate p p > w+ w- j j QCD=0, w+ > e+ ve, w- > mu- vm~
+add process p p > w+ w- j j QCD=0, w+ > mu+ vm, w- > e- ve~
+output MG5/WW_OS_EW_inclusive
+launch MG5/WW_OS_EW_inclusive
+shower=Pythia8
+detector=Delphes
+done
+Cards/delphes_card.dat
+set run_card nevents 10000
+set run_card ebeam1 6500.0
+set run_card ebeam2 6500.0
+set run_card pdlabel lhapdf
+set run_card lhaid 260000
+set run_card ptj 15.0
+set run_card etaj 5.0
+set run_card ptl 20.0
+set run_card etal 2.7
+set run_card misset 10.0
+set run_card use_syst False
+set run_card cut_decays True
+done
+\end{Verbatim}
+	\textit{Note: Direct leptonic decays ($W \to e\nu, \mu\nu$) are simulated for optimal event generation efficiency and spin polarization preservation; the subdominant cascade $\tau$ contribution ($\sim 11\%$) can be scaled at the analysis level.}
+
+	\paragraph{Card 2: Top-Quark Dilepton Background (\texttt{ttbar\_dilepton})}
+\begin{Verbatim}
+generate p p > t t~, (t > w+ b, w+ > e+ ve), (t~ > w- b~, w- > mu- vm~)
+add process p p > t t~, (t > w+ b, w+ > mu+ vm), (t~ > w- b~, w- > e- ve~)
+output MG5/ttbar_dilepton
+launch MG5/ttbar_dilepton
+shower=Pythia8
+detector=Delphes
+done
+Cards/delphes_card.dat
+set run_card nevents 10000
+set run_card ebeam1 6500.0
+set run_card ebeam2 6500.0
+set run_card pdlabel lhapdf
+set run_card lhaid 260000
+set run_card ptj 15.0
+set run_card etaj 5.0
+set run_card ptl 20.0
+set run_card etal 2.7
+set run_card misset 10.0
+set run_card use_syst False
+set run_card cut_decays True
+done
+\end{Verbatim}
+
+	\paragraph{Card 3: Strong (QCD) $W^+W^-jj$ Background (\texttt{WW\_OS\_QCD})}
+\begin{Verbatim}
+generate p p > w+ w- j j QCD<=2 QED<=2, w+ > e+ ve, w- > mu- vm~
+add process p p > w+ w- j j QCD<=2 QED<=2, w+ > mu+ vm, w- > e- ve~
+output MG5/WW_OS_QCD
+launch MG5/WW_OS_QCD
+shower=Pythia8
+detector=Delphes
+done
+Cards/delphes_card.dat
+set run_card nevents 10000
+set run_card ebeam1 6500.0
+set run_card ebeam2 6500.0
+set run_card pdlabel lhapdf
+set run_card lhaid 260000
+set run_card ptj 15.0
+set run_card etaj 5.0
+set run_card mmjj 10.0
+set run_card ptl 20.0
+set run_card etal 2.7
+set run_card misset 10.0
+set run_card use_syst False
+set run_card cut_decays True
+done
+\end{Verbatim}
+	% subsection baseline_unpolarized_modes (end)
+
+	\subsection{Polarized Signal Modes}% (fold)
+	\label{sub:polarized_signal_modes}
+
+	For longitudinal polarization studies ($W_{\text{L}}^+W_{\text{L}}^-$), decay frames must be evaluated in the \textbf{$WW$ center-of-mass frame ($WW$-cmf)} via \texttt{set run\_card me\_frame 3, 4, 5, 6}:
+
+	\paragraph{Card 4: Pure Longitudinal Polarization (\texttt{EW\_WW\_OS\_LL})}
+\begin{Verbatim}
+generate p p > w+{0} w-{0} j j QCD=0, w+ > e+ ve, w- > mu- vm~
+add process p p > w+{0} w-{0} j j QCD=0, w+ > mu+ vm, w- > e- ve~
+output MG5/WW_OS_EW_LL
+launch MG5/WW_OS_EW_LL
+shower=Pythia8
+detector=Delphes
+done
+Cards/delphes_card.dat
+set run_card nevents 10000
+set run_card ptj 15.0
+set run_card etaj 5.0
+set run_card ptl 20.0
+set run_card etal 2.7
+set run_card misset 10.0
+set run_card use_syst False
+set run_card cut_decays True
+set run_card me_frame 3, 4, 5, 6
+done
+\end{Verbatim}
+
+	\paragraph{Card 5: Mixed Polarization Mode (\texttt{EW\_WW\_OS\_LT})}
+\begin{Verbatim}
+generate p p > w+{0} w-{T} j j QCD=0, w+ > e+ ve, w- > mu- vm~
+add process p p > w+{T} w-{0} j j QCD=0, w+ > e+ ve, w- > mu- vm~
+add process p p > w+{0} w-{T} j j QCD=0, w+ > mu+ vm, w- > e- ve~
+add process p p > w+{T} w-{0} j j QCD=0, w+ > mu+ vm, w- > e- ve~
+output MG5/WW_OS_EW_LT
+launch MG5/WW_OS_EW_LT
+# Run card settings identical to Card 4 with me_frame 3, 4, 5, 6
+\end{Verbatim}
+
+	\paragraph{Card 6: Pure Transverse Polarization (\texttt{EW\_WW\_OS\_TT})}
+\begin{Verbatim}
+generate p p > w+{T} w-{T} j j QCD=0, w+ > e+ ve, w- > mu- vm~
+add process p p > w+{T} w-{T} j j QCD=0, w+ > mu+ vm, w- > e- ve~
+output MG5/WW_OS_EW_TT
+launch MG5/WW_OS_EW_TT
+# Run card settings identical to Card 4 with me_frame 3, 4, 5, 6
+\end{Verbatim}
+	% subsection polarized_signal_modes (end)
+
+% section madgraph5_simulation_cards (end)
+
+\section{Selection Validation and Yield Benchmarks}% (fold)
+\label{sec:selection_validation_and_yield_benchmarks}
+
+	This section summarizes the step-by-step cutflow performance and benchmarks the resulting expected event yields against the published ATLAS Run~2 observations ($140~\mathrm{fb}^{-1}$).
+
+	\subsection{Cutflow Performance}% (fold)
+	\label{sub:cutflow_performance}
+
+		Table~\ref{tab:cutflow_100k} presents the sequential event survival counts across the nine Signal Region cuts for 100,000 generated events per process.
+
+		\begin{table}[htbp]
+			\centering
+			\small
+			\caption{Sequential cutflow event counts for 100,000 generated events per process.}
+			\label{tab:cutflow_100k}
+			\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r}
+			\toprule
+			Selection Stage & $\text{EW } W^+W^-jj$ & $t\bar{t}$ Dilepton & $\text{Strong } W^+W^-jj$ \\
+			\midrule
+			Initial Events & 100,000 & 100,000 & 100,000 \\
+			Exactly $1e$, $1\mu$ ($p_{\text{T}} > 27~\mathrm{GeV}$) & 42,397 & 35,270 & 37,583 \\
+			Opposite Charge ($e^\pm \mu^\mp$) & 42,394 & 35,265 & 37,583 \\
+			3rd Lepton Veto ($p_{\text{T}} > 10~\mathrm{GeV}$) & 42,373 & 35,231 & 37,562 \\
+			Dilepton Mass ($m_{e\mu} > 80~\mathrm{GeV}$) & 34,653 & 26,316 & 28,406 \\
+			Missing Momentum ($E_{\text{T}}^{\text{miss}} > 15~\mathrm{GeV}$) & 33,451 & 25,335 & 27,047 \\
+			Jet Multiplicity ($N_{\text{jets}} \in \{2, 3\}$) & 23,173 & 15,774 & 14,614 \\
+			$b$-Jet Veto ($0~b\text{-jets},\ p_{\text{T}} > 20~\mathrm{GeV}$) & 21,567 & \textbf{1,076} & 13,382 \\
+			Lepton Centrality ($\zeta > 0.5$) & \textbf{8,511} & \textbf{141} & \textbf{1,184} \\
+			\midrule
+			Passed SR ($N_{\text{jets}} = 2$) & 5,479 & 85 & 750 \\
+			Passed SR ($N_{\text{jets}} = 3$) & 3,032 & 56 & 434 \\
+			\bottomrule
+			\end{tabular*}
+		\end{table}
+	% subsection cutflow_performance (end)
+
+	\subsection{Expected Yield Comparison with ATLAS Run 2}% (fold)
+	\label{sub:yield_comparison}
+
+		Table~\ref{tab:yield_comparison} compares the generator-level cross sections, effective fiducial cross sections, and projected event yields scaled to an integrated luminosity of $\mathcal{L} = 140~\mathrm{fb}^{-1}$ against the published ATLAS observation (Table~2 of Ref.~\cite{ATLAS:2024opposite_sign}).
+
+		\begin{table}[htbp]
+			\centering
+			\small
+			\caption{Comparison of cross sections and expected event yields in the Signal Region ($\mathcal{L} = 140~\mathrm{fb}^{-1}$) against ATLAS Run~2 observations (Table~2 of Ref.~\cite{ATLAS:2024opposite_sign}). $\sigma_{\text{MC}}$ is the initial generator-level cross section, and $\sigma_{\text{eff}} = \sigma_{\text{MC}} \times \epsilon_{\text{SR}}$ is the effective cross section passing the Signal Region selection. Values in parentheses denote individual sub-channel yields for ($N_{\text{jets}} = 2$ / $N_{\text{jets}} = 3$).}
+			\label{tab:yield_comparison}
+			\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r r}
+			\toprule
+			Process & $\sigma_{\text{MC}}~[\mathrm{fb}]$ & $\sigma_{\text{eff}}~[\mathrm{fb}]$ & Raw Yield & ATLAS Benchmark \\
+			\midrule
+			$\text{EW } W^+W^-jj$ & 12.80 & 1.089 & 152.5 (98 / 54) & $\mathbf{212 \pm 30}$ (158 / 54) \\
+			$t\bar{t}$ Dilepton & 6540.0 & 9.221 & 1291.0 (778 / 513) & $4019 \pm 231$ (2394 / 1625) \\
+			$\text{Strong } W^+W^-jj$ & 364.8 & 4.319 & 604.7 (383 / 222) & $1728 \pm 283$ (1214 / 514) \\
+			\bottomrule
+			\end{tabular*}
+		\end{table}
+
+		\paragraph{Discussion and Theoretical Normalization:}
+		\begin{itemize}[leftmargin=1.5em]
+			\item \textbf{EW Signal:} Directly simulated leptonic decays with $\sigma_{\text{LO}} = 12.80~\mathrm{fb}$ yield $152.5$ raw events. Accounting for the $+11\%$ cascade contribution from $W \to \tau\nu \to \ell\nu\bar{\nu}\nu$ raises the yield to $171.4$ events, consistent with the ATLAS benchmark ($212 \pm 30$) within $1.2\sigma$. In particular, the 3-jet sub-channel ($61.0$ vs $54 \pm 13$) shows excellent agreement. The remaining difference in the 2-jet sub-channel is consistent with the higher-order NLO QCD predictions reported in Ref.~\cite{Jager:2006zc}.
+			\item \textbf{Top Background:} The tree-level LO cross section in MadGraph is $\sigma_{\text{LO}} = 6540~\mathrm{fb}$, giving $1291.0$ raw events. In contrast, the ATLAS analysis normalizes $t\bar{t}$ to the NNLO+NNLL soft-gluon calculation obtained from Top++~\cite{Czakon:2011xx} ($\sigma_{t\bar{t}} = 832~\mathrm{pb}$ at $\sqrt{s} = 13~\mathrm{TeV}$, corresponding to $\sigma \approx 19\,600~\mathrm{fb}$ for the $e^\pm \mu^\mp$ dilepton channel). Normalizing our simulation to this $19\,600~\mathrm{fb}$ benchmark yields $1291.0 \times (19600 / 6540) \approx 3870$ events, aligning closely with the ATLAS expectation ($4019 \pm 231$).
+			\item \textbf{Strong QCD $W^+W^-$:} Tree-level LO production with $\sigma_{\text{LO}} = 364.8~\mathrm{fb}$ yields $604.7$ raw events. The ATLAS background is modeled using Sherpa~2.2~\cite{Bothmann:2019neg} with MEPS@NLO multijet merging and loop-induced $gg \to W^+W^-$ box diagrams, predicting $1728 \pm 283$ events in the Signal Region.
+		\end{itemize}
+	% subsection yield_comparison (end)
+
+% section selection_validation_and_yield_benchmarks (end)
+
+
+\bibliographystyle{JHEP}
+\bibliography{reference}
+
+\end{document}
