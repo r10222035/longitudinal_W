@@ -40,7 +40,7 @@ def save_single_heatmap_pdf(
     extent: list = [-5.0, 5.0, -np.pi, np.pi],
 ):
     """Save an individual 2D heatmap as a standalone PDF for LaTeX subfloat."""
-    fig, ax = plt.subplots(figsize=(4.2, 3.5))
+    fig, ax = plt.subplots(figsize=(4.1, 3.5))
     if vmax is None:
         vmax = max(np.percentile(data[data > 0], 99.5), 1e-2) if np.any(data > 0) else 1.0
 
@@ -54,9 +54,12 @@ def save_single_heatmap_pdf(
         aspect="auto",
     )
     cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
-    cbar.set_label(cbar_label, fontsize=10)
-    ax.set_xlabel(r"$\eta$", fontsize=11)
-    ax.set_ylabel(r"$\phi$", fontsize=11)
+    cbar.set_label(cbar_label, fontsize=13.5, labelpad=6)
+    cbar.ax.tick_params(labelsize=12.5)
+    ax.set_xlabel(r"$\eta$", fontsize=15.0)
+    ax.set_ylabel(r"$\phi$", fontsize=15.0)
+    ax.set_xticks([-4, -2, 0, 2, 4])
+    ax.tick_params(axis="both", labelsize=12.5)
     plt.tight_layout()
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(output_path, bbox_inches="tight")
@@ -90,7 +93,7 @@ def save_single_profile_pdf(
     bins_eta: np.ndarray,
     profiles_dict: dict,
     output_path: str,
-    ylabel: str = r"Deposited Energy [GeV]",
+    ylabel: str = r"Deposited Energy (GeV)",
 ):
     """Save an individual 1D eta-profile as a standalone PDF."""
     fig, ax = plt.subplots(figsize=(4.2, 3.5))
@@ -114,12 +117,15 @@ def save_single_profile_pdf(
 
 def main():
     import argparse
+    import shutil
     parser = argparse.ArgumentParser()
     parser.add_argument("--recompute", action="store_true", help="Force recomputation from parquet")
+    parser.add_argument("--single-only", action="store_true", help="Regenerate only standalone single-event PDFs")
     args = parser.parse_args()
 
     parquet_dir = "Sample/Parquet/batch_lowlevel_constituent_mg_sample"
     pdf_dir = "figures/event_images/pdf"
+    paper_fig_dir = Path("Machine_Learning_for_Same_Sign_VBS/figures")
     cache_file = Path("figures/event_images/cached_event_images.npz")
     res = 40
     bins_eta = np.linspace(-5.0, 5.0, res)
@@ -130,11 +136,32 @@ def main():
     cmap_tot = make_white_cmap("#9970ab", "#40004b", "white_purple")
     cmaps = [cmap_trk, cmap_pho, cmap_had, cmap_tot]
     cbar_labels = [
-        r"Avg Track $p_{\mathrm{T}}$ [GeV]",
-        r"Avg Photon $E_{\mathrm{T}}$ [GeV]",
-        r"Avg Neutral Hadron $E_{\mathrm{T}}$ [GeV]",
-        r"Avg Total Energy [GeV]",
+        r"Avg Track $p_{\mathrm{T}}$ (GeV)",
+        r"Avg Photon $E_{\mathrm{T}}$ (GeV)",
+        r"Avg Neutral Hadron $E_{\mathrm{T}}$ (GeV)",
+        r"Avg Total Energy (GeV)",
     ]
+
+    if args.single_only:
+        print("Generating standalone single-event PDFs only...")
+        all_files = get_all_parquet_files(parquet_dir)
+        first_df = pd.read_parquet(all_files["WWjj_EW"][0]).iloc[:1]
+        single_evt = pixelize_eflow_events(first_df, res=res)[0]
+        tot_single = np.sum(single_evt, axis=0)
+        targets = [
+            (single_evt[0], "single_event_track.pdf", cmaps[0], r"Track $p_{\mathrm{T}}$ (GeV)"),
+            (single_evt[1], "single_event_photon.pdf", cmaps[1], r"Photon $E_{\mathrm{T}}$ (GeV)"),
+            (single_evt[2], "single_event_hadron.pdf", cmaps[2], r"Neutral Hadron $E_{\mathrm{T}}$ (GeV)"),
+            (tot_single, "single_event_total.pdf", cmaps[3], r"Total Energy (GeV)"),
+        ]
+        paper_fig_dir.mkdir(parents=True, exist_ok=True)
+        for ch_arr, fname, cm, lbl in targets:
+            out_p = f"{pdf_dir}/{fname}"
+            save_single_heatmap_pdf(ch_arr, out_p, cm, lbl)
+            if fname != "single_event_total.pdf":
+                shutil.copy2(out_p, paper_fig_dir / fname)
+        print("Done generating single-event PDFs.")
+        return
 
     target_configs = {
         "EW_Signal": {"key": "WWjj_EW", "n_events": 140000},
@@ -194,10 +221,10 @@ def main():
                 print("  Generating standalone single-event PDFs...")
                 single_evt = imgs[0]  # shape (3, 40, 40)
                 tot_single = np.sum(single_evt, axis=0)
-                save_single_heatmap_pdf(single_evt[0], f"{pdf_dir}/single_event_track.pdf", cmaps[0], r"Track $p_{\mathrm{T}}$ [GeV]")
-                save_single_heatmap_pdf(single_evt[1], f"{pdf_dir}/single_event_photon.pdf", cmaps[1], r"Photon $E_{\mathrm{T}}$ [GeV]")
-                save_single_heatmap_pdf(single_evt[2], f"{pdf_dir}/single_event_hadron.pdf", cmaps[2], r"Neutral Hadron $E_{\mathrm{T}}$ [GeV]")
-                save_single_heatmap_pdf(tot_single, f"{pdf_dir}/single_event_total.pdf", cmaps[3], r"Total Energy [GeV]")
+                save_single_heatmap_pdf(single_evt[0], f"{pdf_dir}/single_event_track.pdf", cmaps[0], r"Track $p_{\mathrm{T}}$ (GeV)")
+                save_single_heatmap_pdf(single_evt[1], f"{pdf_dir}/single_event_photon.pdf", cmaps[1], r"Photon $E_{\mathrm{T}}$ (GeV)")
+                save_single_heatmap_pdf(single_evt[2], f"{pdf_dir}/single_event_hadron.pdf", cmaps[2], r"Neutral Hadron $E_{\mathrm{T}}$ (GeV)")
+                save_single_heatmap_pdf(tot_single, f"{pdf_dir}/single_event_total.pdf", cmaps[3], r"Total Energy (GeV)")
 
             del df, imgs, loaded_dfs
 
@@ -245,10 +272,10 @@ def main():
     diff_img_4ch = avg_images["Pol_LL"] - avg_images["Pol_TT"]
     ch_names = ["track", "photon", "hadron", "total"]
     diff_labels = [
-        r"$\Delta$ Track $p_{\mathrm{T}}$ [GeV]",
-        r"$\Delta$ Photon $E_{\mathrm{T}}$ [GeV]",
-        r"$\Delta$ Neutral Hadron $E_{\mathrm{T}}$ [GeV]",
-        r"$\Delta$ Total Energy [GeV]",
+        r"$\Delta$ Track $p_{\mathrm{T}}$ (GeV)",
+        r"$\Delta$ Photon $E_{\mathrm{T}}$ (GeV)",
+        r"$\Delta$ Neutral Hadron $E_{\mathrm{T}}$ (GeV)",
+        r"$\Delta$ Total Energy (GeV)",
     ]
     for c in range(4):
         data = diff_img_4ch[c]

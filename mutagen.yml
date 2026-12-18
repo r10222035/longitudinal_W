@@ -1,6 +1,7 @@
 sync:
   defaults:
     mode: "two-way-resolved"
+    stageMode: "neighboring"
     symlink:
       mode: "portable"
     ignore:

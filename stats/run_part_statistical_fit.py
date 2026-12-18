@@ -83,7 +83,8 @@ def evaluate_part_multihead_scores(
     config: SimpleNamespace,
     device: torch.device,
     signal_mode: str = "LL",
-    lumi: float = 139.0
+    lumi: float = 139.0,
+    score_mode: str = "u_mixture",
 ):
     """
     Evaluate MultiHead ParT on test split of a specified fold across all processes.
@@ -107,8 +108,14 @@ def evaluate_part_multihead_scores(
     if hasattr(model, "final_layer_pol"):
         pol_dim = model.final_layer_pol.out_features
 
-    print(f"\nEvaluating MultiHead ParT on Fold {i_fold} test split...")
+    print(f"\nEvaluating MultiHead ParT on Fold {i_fold} test split (score_mode={score_mode})...")
     print(f"Device: {device} | Channels: {num_channels} | Max particles: {max_particles} | Pol Dim: {pol_dim}")
+
+    s_ll = PROCESS_WEIGHTS["WWjj_EW_LL_WW_cmf"]
+    s_lt = PROCESS_WEIGHTS["WWjj_EW_LT_WW_cmf"]
+    s_tt = PROCESS_WEIGHTS["WWjj_EW_TT_WW_cmf"]
+    alpha = s_ll / (s_ll + s_lt)
+    beta = s_lt / (s_lt + s_tt)
 
     for process_name, file_paths in sorted(files_by_process.items()):
         if process_name == "WWjj_EW":
@@ -169,10 +176,19 @@ def evaluate_part_multihead_scores(
                     logits_np = logits_pol.cpu().numpy()
                     exp_l = np.exp(logits_np - np.max(logits_np, axis=-1, keepdims=True))
                     probs_3c = exp_l / np.sum(exp_l, axis=-1, keepdims=True)
-                    if signal_mode == "LL":
-                        probs_pol = probs_3c[:, 0]
-                    else:  # LL_LT
-                        probs_pol = probs_3c[:, 0] + probs_3c[:, 1]
+                    r_ll, r_lt, r_tt = probs_3c[:, 0], probs_3c[:, 1], probs_3c[:, 2]
+                    if score_mode == "u_mixture":
+                        if signal_mode == "LL":
+                            probs_pol = r_ll / np.maximum(r_ll + beta * r_lt + (1.0 - beta) * r_tt, 1e-12)
+                        else:  # LL_LT
+                            probs_pol = (alpha * r_ll + (1.0 - alpha) * r_lt) / np.maximum(
+                                alpha * r_ll + (1.0 - alpha) * r_lt + r_tt, 1e-12
+                            )
+                    else:
+                        if signal_mode == "LL":
+                            probs_pol = r_ll
+                        else:  # LL_LT
+                            probs_pol = r_ll + r_lt
                 else:
                     probs_pol = torch.sigmoid(logits_pol.squeeze(-1)).cpu().numpy()
 
@@ -448,6 +464,12 @@ def main():
     parser.add_argument("--signal-mode", choices=["LL", "LL_LT"], default="LL", help="Signal mode for fitting")
     parser.add_argument("--binning", choices=["manual"], default="manual", help="Template binning scheme: 'manual' (Active-region unrolled templates)")
     parser.add_argument("--lumi", type=float, default=139.0, help="Integrated luminosity in fb^-1 (default: 139.0)")
+    parser.add_argument(
+        "--score-mode",
+        choices=["u_mixture", "raw"],
+        default="u_mixture",
+        help="3-class polarization score mapping: 'u_mixture' (Eq. 12-13, default) or 'raw'",
+    )
     parser.add_argument("--output-json", default=None, help="Path to save results JSON")
     args = parser.parse_args()
 
@@ -478,7 +500,8 @@ def main():
             config=config_obj,
             device=device,
             signal_mode=args.signal_mode,
-            lumi=args.lumi
+            lumi=args.lumi,
+            score_mode=args.score_mode,
         )
     else:
         # Two-Stage ParT (Light architecture corresponding to Table 1)

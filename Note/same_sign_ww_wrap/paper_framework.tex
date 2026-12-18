@@ -1,0 +1,220 @@
+\documentclass[aps,prd,superscriptaddress,nofootinbib,10pt,onecolumn]{revtex4-2}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[caption=false]{subfig}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref} 
+\usepackage{physics} 
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc, backgrounds}
+
+\renewcommand{\vec}[1]{\boldsymbol{\mathbf{#1}}}
+
+\begin{document}
+
+\title{Probing Polarized Same-Sign $W^\pm W^\pm$ Scattering at the LHC with Particle Transformers}
+
+\author{Cheng-Wei Chiang}
+\email{chengwei@phys.ntu.edu.tw}
+\affiliation{Department of Physics, National Taiwan University, Taipei 10617, Taiwan}
+\affiliation{Physics Division, National Center for Theoretical Sciences, Taipei 10617, Taiwan}
+
+\author{Feng-Yang Hsieh}
+\email{f10222035@ntu.edu.tw}
+\affiliation{Department of Physics, National Taiwan University, Taipei 10617, Taiwan}
+
+\author{Chieh-An Yu}
+\email{b12202027@ntu.edu.tw}
+\affiliation{Department of Physics, National Taiwan University, Taipei 10617, Taiwan}
+
+\begin{abstract}
+    
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Physics Motivation}% (fold)
+\label{sec:introduction_and_physics_motivation}
+
+	\begin{itemize}
+		\item \textbf{EWSB and Vector Boson Scattering}:
+		\begin{itemize}
+			\item Longitudinal gauge boson scattering ($W_{\mathrm{L}}W_{\mathrm{L}} \to W_{\mathrm{L}}W_{\mathrm{L}}$) as a direct probe of electroweak symmetry breaking.
+			\item Same-sign $W^\pm W^\pm jj \to \ell^\pm\nu\ell^\pm\nu jj$ as the premier experimental golden channel.
+		\end{itemize}
+
+		\item \textbf{Experimental Challenges in Same-Sign $W^\pm W^\pm$}:
+		\begin{itemize}
+			\item Overwhelming backgrounds.
+			\item Rare longitudinal signal.
+			\item Two missing neutrinos.
+		\end{itemize}
+
+		\item \textbf{The Weakness of tranditional Event Representations}:
+
+		\item \textbf{Proposed Solutions and Core Selling Points}:
+		\begin{itemize}
+			\item \textit{ParT Architecture}: Direct constituent point-clouds~\cite{Qu:2022mxj}.
+			\item \textit{Unified Multi-Task Paradigm}: Single shared backbone with masked joint loss, reducing training costs.
+		\end{itemize}
+
+		\item \textbf{Organization of the Paper}: Brief roadmap outlining Sections~\ref{sec:monte_carlo_simulation_and_event_selection}--\ref{sec:discussions_and_conclusions}.
+	\end{itemize}
+
+% section introduction_and_physics_motivation (end)
+
+\section{Monte Carlo Simulation and Event Selection}% (fold)
+\label{sec:monte_carlo_simulation_and_event_selection}
+
+	\subsection{Signal and Background Processes}% (fold)
+	\label{sub:signal_and_background_processes}
+
+		\begin{itemize}
+			\item Signal: Electroweak $pp \to W^\pm W^\pm jj \to \ell^\pm \nu \ell^\pm \nu jj$ ($\ell = e, \mu$). Separated into unpolarized and polarized states defined in $WW$-cmf: LL ($W_{\text{L}}W_{\text{L}}$), LT ($W_{\text{L}}W_{\text{T}}$), and TT ($W_{\text{T}}W_{\text{T}}$).
+			\item Backgrounds: Irreducible QCD $W^\pm W^\pm jj$; EW and QCD $W^\pm Zjj$ (with missed/unidentified third lepton).
+			\item Justification for omitting sub-dominant prompt ($ZZjj$, $t\bar{t}$, triboson) and data-driven instrumental backgrounds~\cite{ATLAS:2023sua}.
+		\end{itemize}
+
+	% subsection signal_and_background_processes (end)
+
+	\subsection{Simulation Framework}% (fold)
+	\label{sub:simulation_framework}
+		
+	% subsection simulation_framework (end)
+
+	\subsection{Signal Region Event Selection}% (fold)
+	\label{sub:signal_region_event_selection}
+
+		\begin{table}[htbp]
+			\centering
+			\small
+			\caption{Number of simulated events for electroweak $W^\pm W^\pm jj$ polarization modes across sequential selection stages.}
+			\label{tab:cutflow_polarization_stages}
+			\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}
+				\toprule
+				Selection Stage & LL Mode & LT Mode & TT Mode \\
+				\midrule
+				Initial Generated                      & $100{,}000$ & $100{,}000$ & $100{,}000$ \\
+				1. Same-sign dilepton identification   & $42{,}122$  & $42{,}718$  & $46{,}113$  \\
+				2. Dilepton mass and $Z$-veto          & $37{,}707$  & $38{,}594$  & $42{,}469$  \\
+				3. Missing transverse momentum         & $32{,}274$  & $34{,}142$  & $37{,}719$  \\
+				4. Tagging jets and $b$-jet veto       & $25{,}348$  & $27{,}777$  & $30{,}660$  \\
+				5. VBS dijet topology (SR)             & $20{,}276$  & $21{,}865$  & $23{,}930$  \\
+				\bottomrule
+			\end{tabular*}
+		\end{table}
+
+		\begin{table}[htbp]
+			\centering
+			\small
+			\caption{Cross-sections $\sigma_{\text{gen}}$, Signal Region efficiencies $\epsilon_{\text{SR}}$, effective cross-sections $\sigma_{\text{eff}}$, and expected yields $N_{\text{exp}}$ at $139\,\mathrm{fb}^{-1}$.}
+			\label{tab:cross_sections_and_yields}
+			\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
+				\toprule
+				\textbf{Physics Process} & $\sigma_{\text{gen}}$\,[\text{fb}] & $\epsilon_{\text{SR}}$ & $\sigma_{\text{eff}}$\,[\text{fb}] & $N_{\text{exp}}$ ($139\,\mathrm{fb}^{-1}$) \\
+				\midrule
+				EW $W^\pm W^\pm jj$ (Inclusive) & $6.756$ & $22.77\%$ & $1.437$ & $199.7$ \\
+				\quad --- $\mathrm{LL}$ mode ($WW$-cmf) & $0.677$ & $20.28\%$ & $0.139$ & $19.3$ \\
+				\quad --- $\mathrm{LT}$ mode ($WW$-cmf) & $2.190$ & $21.87\%$ & $0.441$ & $61.2$ \\
+				\quad --- $\mathrm{TT}$ mode ($WW$-cmf) & $3.889$ & $23.93\%$ & $0.877$ & $122.0$ \\
+				\midrule
+				QCD $W^\pm W^\pm jj$ & $1.635$ & $6.75\%$ & $0.110$ & $15.4$ \\
+				EW $W^\pm Zjj$ & $3.898$ & $5.14\%$ & $0.200$ & $27.8$ \\
+				QCD $W^\pm Zjj$ & $33.21$ & $1.34\%$ & $0.444$ & $61.7$ \\
+				\midrule
+				\textbf{Total SM Background} & --- & --- & $\mathbf{0.754}$ & $\mathbf{104.9}$ \\
+				\bottomrule
+			\end{tabular*}
+		\end{table}
+
+	% subsection signal_region_event_selection (end)
+	
+% section monte_carlo_simulation_and_event_selection (end)
+
+
+\section{Deep Learning Architectures}% (fold)
+\label{sec:deep_learning_architectures}
+
+	\subsection{Target Classification Objectives}% (fold)
+	\label{sub:target_classification_objectives}
+
+		\begin{itemize}
+			\item \textbf{Task 1 (EW Isolation)}: EW $W^\pm W^\pm jj$ vs.\ SM backgrounds.
+			\item \textbf{Task 2.1 ($\mathrm{LL}\text{ vs. }\mathrm{TX}$)}: Pure longitudinal $W_{\text{L}}W_{\text{L}}$ vs.\ transverse-containing ($W_{\text{L}}W_{\text{T}} + W_{\text{T}}W_{\text{T}}$).
+			\item \textbf{Task 2.2 ($\mathrm{LX}\text{ vs. }\mathrm{TT}$)}: Longitudinal-containing ($W_{\text{L}}W_{\text{L}} + W_{\text{L}}W_{\text{T}}$) vs.\ purely transverse $W_{\text{T}}W_{\text{T}}$.
+		\end{itemize}
+
+	% subsection target_classification_objectives (end)
+
+	\begin{itemize}
+		\item Introduce Dense-NN, EventCNN, ParT.
+		\item Comparison among three architectures.
+	\end{itemize}
+	
+% section deep_learning_architectures (end)
+
+\section{Analysis framework}% (fold)
+\label{sec:analysis_framework}
+
+	\begin{itemize}
+		\item Limitations of Decoupled Two-step approach.
+		\item Unified approach: Implemention (two heads, masked loss), advantages
+	\end{itemize}
+
+% section analysis_framework (end)
+
+\section{Experiments and results}% (fold)
+\label{sec:experiments_and_results}
+
+	\subsection{Training setups and Cross-Validation}% (fold)
+	\label{sub:training_setups_and_cross_validation}
+		
+	% subsection training_setups_and_cross_validation (end)
+
+	\subsection{Classification Benchmark}% (fold)
+	\label{sub:classification_benchmark}
+
+		\begin{itemize}
+			\item AUC Table
+			\item Physics Interpretation
+		\end{itemize}
+		
+	% subsection classification_benchmark (end)
+
+	\subsection{Statistical Inference}% (fold)
+	\label{sub:statistical_inference}
+		
+		\begin{itemize}
+			\item Profile likelihood via \texttt{pyhf}~\cite{Heinrich:2021pyhf}
+			\item Significance, upper limit table.
+			\item Interpretation of the improvement (luminosity gain?)
+		\end{itemize}
+
+	% subsection statistical_inference (end)
+
+% section experiments_and_results (end)
+
+
+\section{Discussions and Conclusions}% (fold)
+\label{sec:discussions_and_conclusions}
+
+	\begin{itemize}
+		\item \textbf{Architectural Breakthrough} 
+		\item \textbf{Unified framwork} 
+		\item \textbf{Systematic Uncertainty}
+		\item \textbf{HL-LHC Extrapolation ($3000\,\mathrm{fb}^{-1}$)}
+		\item \textbf{Concluding Remark} 
+	\end{itemize}
+	
+% section discussions_and_conclusions (end)
+
+
+\bibliography{reference}
+
+\end{document}

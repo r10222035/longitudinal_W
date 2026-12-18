@@ -16,18 +16,19 @@ import yaml
 # ============================================================================
 
 PROCESS_WEIGHTS = {
+    # Signal-region effective cross sections (fb): AMD 1M sigma_gen * Full 2.11M eps_SR
     # EW WW polarization states (signal for EW_vs_Background task)
-    "WWjj_EW_LL_WW_cmf": 0.138912,
-    "WWjj_EW_LT_WW_cmf": 0.440544,
-    "WWjj_EW_TT_WW_cmf": 0.877367,
+    "WWjj_EW_LL_WW_cmf": 0.138947,  # 0.6888 * (425638 / 2110000)
+    "WWjj_EW_LT_WW_cmf": 0.440706,  # 2.0089 * (462886 / 2110000)
+    "WWjj_EW_TT_WW_cmf": 0.876101,  # 3.6384 * (508073 / 2110000)
 
-    # Simplified EW process names (for wwzz_mix batch)
-    "WWjj_EW": 1.436625,  # Sum of all EW WWjj states
-    
+    # Simplified EW process names (inclusive unpolarized WWjj_EW)
+    "WWjj_EW": 1.436929,            # 6.3024 * (481074 / 2110000)
+
     # Backgrounds
-    "WWjj_QCD": 0.110415,
-    "WZjj_EW": 0.200249,
-    "WZjj_QCD": 0.443649,
+    "WWjj_QCD": 0.109749,           # 1.6227 * (142707 / 2110000)
+    "WZjj_EW": 0.200662,            # 3.9317 * (107688 / 2110000)
+    "WZjj_QCD": 0.444586,           # 32.9787 * (28445 / 2110000)
 }
 
 WEIGHT_STRATEGIES = {
